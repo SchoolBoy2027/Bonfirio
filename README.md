@@ -38,14 +38,14 @@ BonFirio
 # sql creation
 
 
--- ==========================================
--- BonFirio Database
--- PostgreSQL / Supabase
--- ==========================================
+## ==========================================
+## BonFirio Database
+## PostgreSQL / Supabase
+## ==========================================
 
--- 1. USERS
--- User profile information
--- user_id references Supabase Auth
+## 1. USERS
+## User profile information
+## user_id references Supabase Auth
 
 CREATE TABLE users (
     user_id UUID PRIMARY KEY
@@ -56,9 +56,9 @@ CREATE TABLE users (
 );
 
 
--- 2. EVENTS
--- Organizer creates an event
--- Calendar displays events by date
+## 2. EVENTS
+## Organizer creates an event
+## Calendar displays events by date
 
 CREATE TABLE events (
     event_id BIGINT GENERATED ALWAYS AS IDENTITY
@@ -79,8 +79,8 @@ CREATE TABLE events (
 );
 
 
--- 3. INVITATIONS
--- Invitations sent by the organizer
+## 3. INVITATIONS
+## Invitations sent by the organizer
 
 CREATE TABLE invitations (
     invitation_id BIGINT GENERATED ALWAYS AS IDENTITY
@@ -101,8 +101,8 @@ CREATE TABLE invitations (
 );
 
 
--- 4. EVENT PARTICIPANTS
--- Users attending each event
+## 4. EVENT PARTICIPANTS
+## Users attending each event
 
 CREATE TABLE event_participants (
     participant_id BIGINT GENERATED ALWAYS AS IDENTITY
@@ -126,8 +126,8 @@ CREATE TABLE event_participants (
 );
 
 
--- 5. EXPENSES
--- Event costs and who paid
+## 5. EXPENSES
+## Event costs and who paid
 
 CREATE TABLE expenses (
     expense_id BIGINT GENERATED ALWAYS AS IDENTITY
@@ -149,9 +149,9 @@ CREATE TABLE expenses (
 );
 
 
--- 6. EXPENSE ALLOCATIONS
--- Assigned / Shared / Split Expenses
--- Supports the My Expenses screen
+## 6. EXPENSE ALLOCATIONS
+## Assigned / Shared / Split Expenses
+## Supports the My Expenses screen
 
 CREATE TABLE expense_allocations (
     allocation_id BIGINT GENERATED ALWAYS AS IDENTITY
@@ -169,8 +169,8 @@ CREATE TABLE expense_allocations (
 );
 
 
--- 7. ITEMS
--- To Bring and My Items
+## 7. ITEMS
+## To Bring and My Items
 
 CREATE TABLE items (
     item_id BIGINT GENERATED ALWAYS AS IDENTITY
@@ -187,8 +187,8 @@ CREATE TABLE items (
 );
 
 
--- 8. CHORES
--- Chore Assignments and My Chores
+## 8. CHORES
+## Chore Assignments and My Chores
 
 CREATE TABLE chores (
     chore_id BIGINT GENERATED ALWAYS AS IDENTITY
@@ -202,14 +202,14 @@ CREATE TABLE chores (
     completed BOOLEAN DEFAULT FALSE
 );
 
--- ==========================================
--- BonFirio Database
--- PostgreSQL / Supabase
--- ==========================================
+## ==========================================
+## BonFirio Database
+## PostgreSQL / Supabase
+## ==========================================
 
--- 1. USERS
--- User profile information
--- user_id references Supabase Auth
+## 1. USERS
+## User profile information
+## user_id references Supabase Auth
 
 CREATE TABLE users (
     user_id UUID PRIMARY KEY
@@ -220,9 +220,9 @@ CREATE TABLE users (
 );
 
 
--- 2. EVENTS
--- Organizer creates an event
--- Calendar displays events by date
+## 2. EVENTS
+## Organizer creates an event
+## Calendar displays events by date
 
 CREATE TABLE events (
     event_id BIGINT GENERATED ALWAYS AS IDENTITY
@@ -243,8 +243,8 @@ CREATE TABLE events (
 );
 
 
--- 3. INVITATIONS
--- Invitations sent by the organizer
+## 3. INVITATIONS
+## Invitations sent by the organizer
 
 CREATE TABLE invitations (
     invitation_id BIGINT GENERATED ALWAYS AS IDENTITY
@@ -265,8 +265,8 @@ CREATE TABLE invitations (
 );
 
 
--- 4. EVENT PARTICIPANTS
--- Users attending each event
+## 4. EVENT PARTICIPANTS
+## Users attending each event
 
 CREATE TABLE event_participants (
     participant_id BIGINT GENERATED ALWAYS AS IDENTITY
@@ -290,8 +290,8 @@ CREATE TABLE event_participants (
 );
 
 
--- 5. EXPENSES
--- Event costs and who paid
+## 5. EXPENSES
+## Event costs and who paid
 
 CREATE TABLE expenses (
     expense_id BIGINT GENERATED ALWAYS AS IDENTITY
@@ -313,9 +313,9 @@ CREATE TABLE expenses (
 );
 
 
--- 6. EXPENSE ALLOCATIONS
--- Assigned / Shared / Split Expenses
--- Supports the My Expenses screen
+## 6. EXPENSE ALLOCATIONS
+## Assigned / Shared / Split Expenses
+## Supports the My Expenses screen
 
 CREATE TABLE expense_allocations (
     allocation_id BIGINT GENERATED ALWAYS AS IDENTITY
@@ -333,8 +333,8 @@ CREATE TABLE expense_allocations (
 );
 
 
--- 7. ITEMS
--- To Bring and My Items
+## 7. ITEMS
+## To Bring and My Items
 
 CREATE TABLE items (
     item_id BIGINT GENERATED ALWAYS AS IDENTITY
@@ -351,8 +351,8 @@ CREATE TABLE items (
 );
 
 
--- 8. CHORES
--- Chore Assignments and My Chores
+## 8. CHORES
+## Chore Assignments and My Chores
 
 CREATE TABLE chores (
     chore_id BIGINT GENERATED ALWAYS AS IDENTITY
@@ -417,6 +417,8 @@ src/
 └── data/
     ├── Expense.js                # Expense field definitions
     └── testData                  # Initial sample expenses
+
+    
 > Verify actual filenames and extensions against your repository. An earlier version of the code used the spelling DateUtlils in an import.
 
 ## Application components
@@ -664,6 +666,7 @@ Join our community of developers creating universal apps.
 
 - [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
 - [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
-#   B o n f i r i o  
- #   B o n f i r i o  
- 
+# Bonfirio
+
+# Bonfirio
+
