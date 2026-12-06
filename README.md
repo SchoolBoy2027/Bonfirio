@@ -68,34 +68,6 @@ BonFirio
 
 > Verify actual filenames and extensions against your repository. An earlier version of the code used the spelling DateUtlils in an import.
 
-## Application components
-
-### HomeScreen — src/app/index.tsx
-
-Owns the expense array, selected expense, form visibility, and confirmation message. CRUD handlers update React state, then return to the list. A useEffect clears each message after 30 seconds.
-
-### ExpenseDisplay
-
-Shows the **All / Last 30 Days** filter, the message area, and the expense list. Filter first, then sort by expense_date descending.
-
-#### Example
-<ExpenseDisplay
-    expenses={expenses}
-    message={expenseMessage}
-    onCardPress={handleCardPress}
-    onDelete={handleDeleteExpense}
-/>
- 
-### ExpenseForm
-
-Uses an existing expense to populate edit fields or initializes a new record with DateUtils.currentDate(). Displays a delete action for an existing expense.
-
-#### Example
-<ExpenseForm
-    expense={selectedExpense}
-    onSubmit={handleSubmitExpense}
-    onDelete={handleDeleteExpense}
-/>
  
 ### ExpenseFormBuilder, ExpenseList, and ExpenseItem
 
