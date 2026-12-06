@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "BonFirio",
+    "slug": "bonfirio",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/images/BonFireLogo2.png",
+    "scheme": "bonfirio",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "icon": "./assets/bonfire.png"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/images/Bonfirio app store logo.png",
+        "backgroundImage": "./assets/images/Bonfirio app store logo.png",
+        "monochromeImage": "./assets/images/Bonfirio app store logo.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "server",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#208AEF",
+          "image": "./assets/images/Bonfirio app store logo.png",
+          "imageWidth": 76
+        }
+      ],
+      "@react-native-community/datetimepicker"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

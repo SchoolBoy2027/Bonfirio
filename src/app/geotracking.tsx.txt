@@ -1,0 +1,252 @@
+
+import React, { useEffect, useState } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  Pressable,
+  Alert,
+  StyleSheet,
+} from "react-native";
+import MapView, { Marker, MapPressEvent } from "react-native-maps";
+
+interface GeoNote {
+  id: string;
+  latitude: number;
+  longitude: number;
+  text: string;
+}
+
+const API_URL = "https://YOUR-API-URL/notes";
+
+const App = () => {
+  const [notes, setNotes] = useState<GeoNote[]>([]);
+  const [selected, setSelected] = useState<GeoNote | null>(null);
+  const [noteText, setNoteText] = useState("");
+  const [editing, setEditing] = useState(false);
+
+  // GET - Load all notes
+  const loadNotes = async () => {
+    try {
+      const response = await fetch(API_URL);
+      if (!response.ok) {
+        throw new Error("GET failed");
+      }
+
+      const data: GeoNote[] = await response.json();
+      setNotes(data);
+    } catch (error) {
+      Alert.alert("Error", "Unable to load notes.");
+    }
+  };
+
+  useEffect(() => {
+    loadNotes();
+  }, []);
+
+  // Select a new location
+  const handleMapPress = (event: MapPressEvent) => {
+    const { latitude, longitude } =
+      event.nativeEvent.coordinate;
+
+    setSelected({
+      id: "",
+      latitude,
+      longitude,
+      text: "",
+    });
+    setNoteText("");
+    setEditing(false);
+  };
+
+  // POST or PUT
+  const saveNote = async () => {
+    if (!selected || !noteText.trim()) {
+      Alert.alert("Validation", "Enter a note.");
+      return;
+    }
+
+    const method = editing ? "PUT" : "POST";
+    const url = editing
+      ? `${API_URL}/${selected.id}`
+      : API_URL;
+
+    try {
+      const response = await fetch(url, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          latitude: selected.latitude,
+          longitude: selected.longitude,
+          text: noteText,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Save failed");
+      }
+
+      await loadNotes();
+      setSelected(null);
+      setNoteText("");
+    } catch (error) {
+      Alert.alert("Error", "Unable to save note.");
+    }
+  };
+
+  // DELETE
+  const deleteNote = async () => {
+    if (!selected || !editing) {
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `${API_URL}/${selected.id}`,
+        { method: "DELETE" }
+      );
+
+      if (!response.ok) {
+        throw new Error("Delete failed");
+      }
+
+      await loadNotes();
+      setSelected(null);
+      setNoteText("");
+      setEditing(false);
+    } catch (error) {
+      Alert.alert("Error", "Unable to delete note.");
+    }
+  };
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>GeoNotes</Text>
+
+      <MapView
+        style={styles.map}
+        initialRegion={{
+          latitude: 35.4676,
+          longitude: -97.5164,
+          latitudeDelta: 0.15,
+          longitudeDelta: 0.15,
+        }}
+        onPress={handleMapPress}
+      >
+        {notes.map((note) => (
+          <Marker
+            key={note.id}
+            coordinate={{
+              latitude: note.latitude,
+              longitude: note.longitude,
+            }}
+            title={note.text}
+            onPress={(event) => {
+              event.stopPropagation();
+              setSelected(note);
+              setNoteText(note.text);
+              setEditing(true);
+            }}
+          />
+        ))}
+      </MapView>
+
+      {selected && (
+        <View style={styles.editor}>
+          <Text style={styles.label}>
+            {editing ? "Edit Geo-Note" : "New Geo-Note"}
+          </Text>
+
+          <TextInput
+            style={styles.input}
+            placeholder="Enter note text"
+            value={noteText}
+            onChangeText={setNoteText}
+            multiline
+          />
+
+          <View style={styles.buttons}>
+            <Pressable
+              style={styles.button}
+              onPress={saveNote}
+            >
+              <Text style={styles.buttonText}>Save</Text>
+            </Pressable>
+
+            {editing && (
+              <Pressable
+                style={[styles.button, styles.deleteButton]}
+                onPress={deleteNote}
+              >
+                <Text style={styles.buttonText}>Delete</Text>
+              </Pressable>
+            )}
+
+            <Pressable
+              style={styles.button}
+              onPress={() => setSelected(null)}
+            >
+              <Text style={styles.buttonText}>Cancel</Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: "bold",
+    textAlign: "center",
+    padding: 12,
+  },
+  map: {
+    flex: 1,
+  },
+  editor: {
+    padding: 15,
+    backgroundColor: "#FFFDD0",
+  },
+  label: {
+    fontSize: 18,
+    fontWeight: "bold",
+    marginBottom: 8,
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: "#333333",
+    borderRadius: 6,
+    padding: 10,
+    backgroundColor: "#FFFFFF",
+    minHeight: 55,
+  },
+  buttons: {
+    flexDirection: "row",
+    marginTop: 10,
+    gap: 10,
+  },
+  button: {
+    flex: 1,
+    backgroundColor: "#333333",
+    padding: 12,
+    borderRadius: 6,
+    alignItems: "center",
+  },
+  deleteButton: {
+    backgroundColor: "#DC143C",
+  },
+  buttonText: {
+    color: "#FFFFFF",
+    fontWeight: "bold",
+  },
+});
+
+export default App;

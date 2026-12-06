@@ -1,0 +1,335 @@
+
+import { useEffect, useState } from "react";
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import MapView, { Marker } from "react-native-maps";
+
+// Firebase Firestore configuration
+const PROJECT_ID = "geocache-1e214";
+
+const API_URL =
+  `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}` +
+  `/databases/(default)/documents/Markers`;
+
+
+const App = () => {
+  const [markers, setMarkers] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [title, setTitle] = useState("");
+  const [editing, setEditing] = useState(false);
+
+  // Convert Firestore document into a map marker
+  const convertMarker = (document) => {
+    const fields = document.fields || {};
+    const parts = document.name.split("/");
+
+    return {
+      id: parts[parts.length - 1],
+      title: fields.title?.stringValue || "",
+      latitude: Number(
+        fields.latitude?.doubleValue ??
+        fields.latitude?.integerValue ??
+        0
+      ),
+      longitude: Number(
+        fields.longitude?.doubleValue ??
+        fields.longitude?.integerValue ??
+        0
+      ),
+    };
+  };
+
+  // GET - Retrieve all saved markers
+  const loadMarkers = async () => {
+    try {
+      const response = await fetch(API_URL);
+
+      if (!response.ok) {
+        throw new Error(`GET failed: ${response.status}`);
+      }
+
+      const data = await response.json();
+      const documents = data.documents || [];
+
+      setMarkers(documents.map(convertMarker));
+    } catch (error) {
+      console.log("GET error:", error);
+      Alert.alert("Error", "Unable to load markers.");
+    }
+  };
+
+  useEffect(() => {
+    loadMarkers();
+  }, []);
+
+  // Click the map to select a new location
+  const handleMapPress = (event) => {
+    const { latitude, longitude } =
+      event.nativeEvent.coordinate;
+
+    setSelected({
+      id: null,
+      latitude,
+      longitude,
+      title: "",
+    });
+
+    setTitle("");
+    setEditing(false);
+  };
+
+  // Click an existing marker to edit or delete
+  const handleMarkerPress = (event, marker) => {
+    event.stopPropagation();
+
+    setSelected(marker);
+    setTitle(marker.title);
+    setEditing(true);
+  };
+
+  // POST - Create or PATCH - Update a marker
+  const saveMarker = async () => {
+    if (!selected || !title.trim()) {
+      Alert.alert("Validation", "Enter a title.");
+      return;
+    }
+
+    let method = "POST";
+    let url = API_URL;
+
+    if (editing) {
+      method = "PATCH";
+      url = `${API_URL}/${selected.id}`;
+    }
+
+    const payload = {
+      fields: {
+        title: {
+          stringValue: title.trim(),
+        },
+        latitude: {
+          doubleValue: selected.latitude,
+        },
+        longitude: {
+          doubleValue: selected.longitude,
+        },
+      },
+    };
+
+    try {
+      const response = await fetch(url, {
+        method: method,
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        throw new Error(`${method} failed: ${response.status}`);
+      }
+
+      await loadMarkers();
+
+      setSelected(null);
+      setTitle("");
+      setEditing(false);
+    } catch (error) {
+      console.log("Save error:", error);
+      Alert.alert("Error", "Unable to save marker.");
+    }
+  };
+
+  // DELETE - Remove an existing marker
+  const deleteMarker = async () => {
+    if (!selected || !editing) {
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `${API_URL}/${selected.id}`,
+        {
+          method: "DELETE",
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`DELETE failed: ${response.status}`);
+      }
+
+      await loadMarkers();
+
+      setSelected(null);
+      setTitle("");
+      setEditing(false);
+    } catch (error) {
+      console.log("Delete error:", error);
+      Alert.alert("Error", "Unable to delete marker.");
+    }
+  };
+
+  // Cancel editing
+  const cancelEdit = () => {
+    setSelected(null);
+    setTitle("");
+    setEditing(false);
+  };
+
+  return (
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      keyboardVerticalOffset={0}
+    >
+      <Text style={styles.heading}>GeoNotes</Text>
+
+      <MapView
+        style={styles.map}
+        initialRegion={{
+          latitude: 35.4676,
+          longitude: -97.5164,
+          latitudeDelta: 0.15,
+          longitudeDelta: 0.15,
+        }}
+        onPress={handleMapPress}
+      >
+        {markers.map((marker) => (
+          <Marker
+            key={marker.id}
+            coordinate={{
+              latitude: marker.latitude,
+              longitude: marker.longitude,
+            }}
+            title={marker.title}
+            onPress={(event) =>
+              handleMarkerPress(event, marker)
+            }
+          />
+        ))}
+      </MapView>
+
+      {selected && (
+        <View style={styles.editor}>
+          <Text style={styles.label}>
+            {editing ? "Edit Geo-Note" : "New Geo-Note"}
+          </Text>
+
+          <TextInput
+            style={styles.input}
+            placeholder="Enter marker title"
+            value={title}
+            onChangeText={setTitle}
+            multiline={true}
+          />
+
+          <View style={styles.buttons}>
+            <Pressable
+              style={styles.button}
+              onPress={saveMarker}
+            >
+              <Text style={styles.buttonText}>
+                Save
+              </Text>
+            </Pressable>
+
+            {editing && (
+              <Pressable
+                style={[
+                  styles.button,
+                  styles.deleteButton,
+                ]}
+                onPress={deleteMarker}
+              >
+                <Text style={styles.buttonText}>
+                  Delete
+                </Text>
+              </Pressable>
+            )}
+
+            <Pressable
+              style={styles.button}
+              onPress={cancelEdit}
+            >
+              <Text style={styles.buttonText}>
+                Cancel
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
+    </KeyboardAvoidingView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+  },
+
+  heading: {
+    fontSize: 24,
+    fontWeight: "bold",
+    textAlign: "center",
+    padding: 12,
+  },
+
+  map: {
+    flex: 1,
+  },
+
+  editor: {
+    padding: 15,
+    backgroundColor: "#FFFDD0",
+    flexShrink: 0,
+  },
+
+  label: {
+    fontSize: 18,
+    fontWeight: "bold",
+    marginBottom: 8,
+  },
+
+  input: {
+    borderWidth: 1,
+    borderColor: "#333333",
+    borderRadius: 6,
+    padding: 10,
+    backgroundColor: "#FFFFFF",
+    minHeight: 55,
+  },
+
+  buttons: {
+    flexDirection: "row",
+    marginTop: 10,
+    gap: 10,
+  },
+
+  button: {
+    flex: 1,
+    backgroundColor: "#333333",
+    padding: 12,
+    borderRadius: 6,
+    alignItems: "center",
+  },
+
+  deleteButton: {
+    backgroundColor: "#DC143C",
+  },
+
+  buttonText: {
+    color: "#FFFFFF",
+    fontWeight: "bold",
+  },
+});
+
+export default App;

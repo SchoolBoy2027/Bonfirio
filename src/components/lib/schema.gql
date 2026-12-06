@@ -1,0 +1,80 @@
+# 1. Users linked to Firebase Authentication
+type User @table(key: "id") {
+  id: String! # This maps directly to "auth.uid"
+  email: String!
+  displayName: String!
+  phoneNumber: String!
+  avatarUrl: String
+}
+
+# 2. Lookup configuration for events
+type EventType @table {
+  typeName: String!
+  description: String
+}
+
+# 3. Main event tracking
+type Event @table {
+  name: String!
+  description: String
+  startDateTime: Timestamp!
+  endDateTime: Timestamp!
+  organizer: User! # Implicitly creates "organizerId: String!" referencing User
+  eventTypeStr: String!
+  eventType: EventType
+}
+
+# 4. Event templates
+type EventTaskTemplate @table {
+  taskName: String!
+  description: String
+  eventType: EventType!
+}
+
+type EventChoreTemplate @table {
+  choreTask: String!
+  description: String
+  eventType: EventType!
+}
+
+type EventExpenseTemplate @table {
+  expenseName: String!
+  description: String
+  amount: Float!
+  eventType: EventType!
+}
+
+# 5. Invites & attendee tracking
+type EventInvite @table {
+  event: Event!
+  invitee: User!
+  status: String!
+  note: String
+}
+
+# 6. Event management features
+type EventExpense @table {
+  description: String!
+  amount: Float!
+  date: Timestamp!
+  isShared: Boolean!
+  user: User!
+  event: Event!
+}
+
+type EventChore @table {
+  task: String!
+  description: String
+  choreDate: Date!
+  endDateTime: Timestamp!
+  event: Event!
+  assignedToUser: User!
+}
+
+type EventToDo @table {
+  task: String!
+  description: String
+  isDone: Boolean!
+  event: Event!
+  assignedToUser: User
+}
