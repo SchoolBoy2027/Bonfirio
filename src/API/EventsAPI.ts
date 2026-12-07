@@ -1,10 +1,10 @@
-
 /**
  * File: EventsAPI.ts
  * Project: BonFirio
  *
  * Description:
- * Provides CRUD operations for the events table through DBWrapper.
+ * Provides CRUD operations for the events collection
+ * through DBWrapper.
  *
  * Functions:
  *   getEvents()    - Retrieves events with organizer information,
@@ -14,47 +14,62 @@
  *   updateEvent()  - Updates an existing event record.
  *   deleteEvent()  - Deletes an event record.
  *
- * Database Tables:
+ * Database Collections:
  *   events
  *   users (organizer information)
+ *
+ * Dependencies:
+ *   DBWrapFirebase.ts as DBWrapper
  *
  * All database operations are performed through DBWrapper.
  */
 
-import DBWrapper from "../components/lib/DBWrapper";
-import Event from "../model/dbSchema";
+import DBWrapper from "../components/lib/DBWrapFirebase";
 
-type EventRecord = {
-    event_id: number;
-    organizer_id: number;
+type EventRecord =
+{
+    event_id: string;
+    organizer_id: string;
     title: string;
     description: string | null;
-    start_date: string;
-    end_date: string;
+    start_date: Date;
+    end_date: Date;
     location_name: string | null;
     address: string | null;
     latitude: number | null;
     longitude: number | null;
-    created_at: string;
+    event_type: string| null;
+    created_at: Date;
 };
 
-type EventWithOrganizer = EventRecord & {
-    organizer: {
+type EventWithOrganizer = EventRecord &
+{
+    organizer:
+    {
         first_name: string;
         last_name: string;
     } | null;
 };
 
-class EventsAPI {
-
+class EventsAPI
+{
     /**
      * Retrieve all events with organizer information.
      */
-    static async getEvents(): Promise<EventWithOrganizer[]> {
+    public static async getEvents(): Promise<EventWithOrganizer[]>
+    {
         const events = await DBWrapper.selectLJoin(
             "events",
             {},
-            "*, organizer:users!organizer_id(first_name, last_name)",
+            [
+                {
+                    table: "users",
+                    localKey: "organizer_id",
+                    foreignKey: "user_id",
+                    alias: "organizer",
+                    columns: ["first_name", "last_name"]
+                }
+            ],
             "start_date",
             true
         );
@@ -65,15 +80,24 @@ class EventsAPI {
     /**
      * Retrieve a single event by event_id.
      */
-    static async getEvent(
-        eventId: number
-    ): Promise<EventWithOrganizer | null> {
+    public static async getEvent(
+        eventId: string
+    ): Promise<EventWithOrganizer | null>
+    {
         const events = await DBWrapper.selectLJoin(
             "events",
             {
                 event_id: eventId
             },
-            "*, organizer:users!organizer_id(first_name, last_name)"
+            [
+                {
+                    table: "users",
+                    localKey: "organizer_id",
+                    foreignKey: "user_id",
+                    alias: "organizer",
+                    columns: ["first_name", "last_name"]
+                }
+            ]
         );
 
         return (events[0] as unknown as EventWithOrganizer) ?? null;
@@ -82,9 +106,10 @@ class EventsAPI {
     /**
      * Create a new event.
      */
-    static async createEvent(
+    public static async createEvent(
         values: Partial<EventRecord>
-    ) {
+    )
+    {
         return await DBWrapper.insert(
             "events",
             values
@@ -94,10 +119,11 @@ class EventsAPI {
     /**
      * Update an existing event.
      */
-    static async updateEvent(
-        eventId: number,
+    public static async updateEvent(
+        eventId: string,
         values: Partial<EventRecord>
-    ) {
+    )
+    {
         return await DBWrapper.update(
             "events",
             values,
@@ -110,9 +136,10 @@ class EventsAPI {
     /**
      * Delete an existing event.
      */
-    static async deleteEvent(
-        eventId: number
-    ) {
+    public static async deleteEvent(
+        eventId: string
+    )
+    {
         return await DBWrapper.delete(
             "events",
             {

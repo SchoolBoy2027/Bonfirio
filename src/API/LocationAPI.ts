@@ -1,32 +1,38 @@
-
 /**
  * File: LocationsAPI.ts
  * Project: BonFirio
  *
  * Description:
- * Provides CRUD operations for the events table through DBWrapper.
+ * Provides CRUD operations for event location information
+ * through DBWrapper.
+ *
+ * Locations are stored within event records and can be
+ * retrieved by organizer_id, event_id, or both.
  *
  * Functions:
- *   getLocations()    - Retrieves events with organizer information,
- *                    sorted by start_date.
- *   getLocation()     - Retrieves a single event by event_id.
- *   createLocation()  - Creates a new event record.
- *   updateLocation()  - Updates an existing event record.
- *   deleteLocation()  - Deletes an event record.
+ *   getLocations()    - Retrieves locations by organizer,
+ *                       event, or both.
+ *   getLocation()     - Retrieves a single event location.
+ *   createLocation()  - Assigns a location to an existing event.
+ *   updateLocation()  - Updates an existing event location.
+ *   deleteLocation()  - Removes location information from an event.
  *
- * Database Tables:
+ * Database Collections:
  *   events
  *   users (organizer information)
+ *
+ * Dependencies:
+ *   DBWrapFirebase.ts (imported as DBWrapper)
  *
  * All database operations are performed through DBWrapper.
  */
 
-import DBWrapper from "../components/lib/DBWrapper";
-import Location from "../model/dbSchema";
+import DBWrapper from "../components/lib/DBWrapFirebase";
 
-type LocationRecord = {
-    event_id: number;
-    organizer_id: number;
+type LocationRecord =
+{
+    event_id: string;
+    organizer_id: string;
     title: string;
     description: string | null;
     start_date: string;
@@ -38,85 +44,147 @@ type LocationRecord = {
     created_at: string;
 };
 
-type LocationWithOrganizer = LocationRecord & {
-    organizer: {
+type LocationWithOrganizer = LocationRecord &
+{
+    organizer:
+    {
         first_name: string;
         last_name: string;
     } | null;
 };
 
-class LocationsAPI {
+type LocationValues =
+{
+    location_name: string | null;
+    address: string | null;
+    latitude: number | null;
+    longitude: number | null;
+};
 
+class LocationsAPI
+{
     /**
-     * Retrieve all events with organizer information.
+     * Retrieve locations by organizer, event, or both,
+     * sorted by event start date.
      */
-    static async getLocations(): Promise<LocationWithOrganizer[]> {
-        const events = await DBWrapper.selectLJoin(
+    public static async getLocations(
+        organizerId: string = "",
+        eventId: string = ""
+    ): Promise<LocationWithOrganizer[]>
+    {
+        const filters: Record<string, unknown> = {};
+
+        if (organizerId !== "")
+        {
+            filters.organizer_id = organizerId;
+        }
+
+        if (eventId !== "")
+        {
+            filters.event_id = eventId;
+        }
+
+        const locations = await DBWrapper.selectLJoin(
             "events",
-            {},
-            "*, organizer:users!organizer_id(first_name, last_name)",
+            filters,
+            [
+                {
+                    table: "users",
+                    localKey: "organizer_id",
+                    foreignKey: "user_id",
+                    alias: "organizer",
+                    columns: ["first_name", "last_name"]
+                }
+            ],
             "start_date",
             true
         );
 
-        return events as unknown as LocationWithOrganizer[];
+        return locations as unknown as LocationWithOrganizer[];
     }
 
     /**
-     * Retrieve a single event by event_id.
+     * Retrieve a single location by event_id,
+     * optionally filtered by organizer_id.
      */
-    static async getLocation(
-        eventId: number
-    ): Promise<LocationWithOrganizer | null> {
-        const events = await DBWrapper.selectLJoin(
-            "events",
-            {
-                event_id: eventId
-            },
-            "*, organizer:users!organizer_id(first_name, last_name)"
+    public static async getLocation(
+        eventId: string,
+        organizerId: string = ""
+    ): Promise<LocationWithOrganizer | null>
+    {
+        if (eventId === "")
+        {
+            throw new Error("Event ID is required.");
+        }
+
+        const locations = await this.getLocations(
+            organizerId,
+            eventId
         );
 
-        return (events[0] as unknown as LocationWithOrganizer) ?? null;
+        return locations[0] ?? null;
     }
 
     /**
-     * Create a new event.
+     * Assign location information to an existing event.
      */
-    static async createLocation(
-        values: Partial<LocationRecord>
-    ) {
-        return await DBWrapper.insert(
-            "events",
+    public static async createLocation(
+        organizerId: string,
+        eventId: string,
+        values: LocationValues
+    )
+    {
+        return await this.updateLocation(
+            organizerId,
+            eventId,
             values
         );
     }
 
     /**
-     * Update an existing event.
+     * Update location information for an existing event.
      */
-    static async updateLocation(
-        eventId: number,
-        values: Partial<LocationRecord>
-    ) {
+    public static async updateLocation(
+        organizerId: string,
+        eventId: string,
+        values: Partial<LocationValues>
+    )
+    {
+        if (organizerId === "" || eventId === "")
+        {
+            throw new Error(
+                "Organizer ID and event ID are required."
+            );
+        }
+
         return await DBWrapper.update(
             "events",
             values,
             {
+                organizer_id: organizerId,
                 event_id: eventId
             }
         );
     }
 
     /**
-     * Delete an existing event.
+     * Remove location information from an existing event.
+     *
+     * The event record itself is retained.
      */
-    static async deleteLocation(
-        eventId: number
-    ) {
-        return await DBWrapper.delete(
-            "events",
+    public static async deleteLocation(
+        organizerId: string,
+        eventId: string
+    )
+    {
+        return await this.updateLocation(
+            organizerId,
+            eventId,
             {
-                event_id: eventId
+                location_name: null,
+                address: null,
+                latitude: null,
+                longitude: null
             }
         );
     }

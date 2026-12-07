@@ -1,68 +1,111 @@
 /**
- * BonFirio model: ToDo
- * PostgreSQL table: todos
+ * File: ToDo.ts
+ * Project: BonFirio
  *
- * SQL reference (run in Supabase SQL Editor, 
-              not in React Native):
+ * Description:
+ * Defines the model and form metadata for ToDo items
+ * associated with an event.
  *
- * CREATE TABLE todos (
- *     todo_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
- *     event_id BIGINT NOT NULL REFERENCES events(event_id),
- *     description VARCHAR(255) NOT NULL,
- *     assigned_to UUID REFERENCES users(user_id),
- *     due_date TIMESTAMPTZ,
- *     completed BOOLEAN DEFAULT FALSE
- * );
+ * ToDo items represent tasks to be completed prior
+ * to an event and may be assigned to a participant.
  *
- * Note: Database constraints, 
-              authentication, 
-              and RLS must be enforced server-side.
+ * Database Collection:
+ *   todos
+ *
+ * Record Identification:
+ *   id           - Unique ToDo identifier.
+ *   organizer_id - Event owner identifier.
+ *   event_id     - Associated event identifier.
+ *   user_id      - Assigned participant identifier.
+ *
+ * Validation Requirements:
+ *   The due date should precede the event start date.
+ *
+ * Database relationships and access permissions must
+ * be enforced through application validation and
+ * database security rules.
  */
 
-export const ToDoModel = {
-                      todo_id: {
-                                type: "text",
-                                label: "ToDo ID",
-                                required: false,
-                                editable: false,
-                                rule: "integer"
-                      },
-                      event_id: {
-                                type: "string",
-                                label: "Event ID",
-                                required: true,
-                                editable: false,
-                                rule: "integer"
-                      },
+export const ToDoModel =
+{
+    id:
+    {
+        type: "text",
+        label: "ToDo ID",
+        required: false,
+        editable: false
+    },
 
-                      description: {
-                                type: "text",
-                                label: "ToDo Description",
-                                required: true,
-                                editable: true,
-                                maxLength: 255
-                      },
-                      assigned_to: {
-                                type: "text",
-                                label: "Assigned To",
-                                required: false,
-                                editable: true,
-                                rule: "uuid"
-                      },
-                      due_date: {
-                                type: "datetime",
-                                label: "Due by",
-                                required: false,
-                                editable: true
-                      },
-                      completed: {
-                                type: "boolean",
-                                label: "Completed?",
-                                required: false,
-                                editable: true,
-                                defaultValue: false
-                      },
+    organizer_id:
+    {
+        type: "text",
+        label: "Organizer ID",
+        required: true,
+        editable: false
+    },
+
+    event_id:
+    {
+        type: "text",
+        label: "Event ID",
+        required: true,
+        editable: false
+    },
+
+    user_id:
+    {
+        type: "text",
+        label: "Assigned To",
+        required: false,
+        editable: true
+    },
+
+    user_name:
+    {
+        type: "text",
+        label: "Assigned User Name",
+        required: false,
+        editable: false
+    },
+
+    task:
+    {
+        type: "text",
+        label: "Task",
+        required: true,
+        editable: true
+    },
+
+    description:
+    {
+        type: "text",
+        label: "ToDo Description",
+        required: true,
+        editable: true,
+        maxLength: 255
+    },
+
+    dueDate:
+    {
+        type: "datetime",
+        label: "Due By",
+        required: false,
+        editable: true
+    },
+
+    isDone:
+    {
+        type: "boolean",
+        label: "Completed?",
+        required: false,
+        editable: true,
+        defaultValue: false
+    }
 };
 
-export type ToDoFormValues = Partial<Record<keyof typeof ToDoModel,
-  string | number | boolean | null>>;
+export type ToDoFormValues = Partial<
+    Record<
+        keyof typeof ToDoModel,
+        string | number | boolean | Date | null
+    >
+>;

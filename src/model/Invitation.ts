@@ -1,82 +1,122 @@
 /**
- * BonFirio model: Invitation
- * PostgreSQL table: invitations
+ * File: Invitation.ts
+ * Project: BonFirio
  *
- * SQL reference (run in Supabase SQL Editor, 
-              not in React Native):
+ * Description:
+ * Defines the model and form metadata for invitations
+ * associated with an event.
  *
- * CREATE TABLE invitations (
- *     invitation_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
- *     event_id BIGINT NOT NULL REFERENCES events(event_id),
- *     invited_by UUID NOT NULL REFERENCES users(user_id),
- *     invitee_email VARCHAR(255) NOT NULL,
- *     invitee_id UUID REFERENCES users(user_id),
- *     status VARCHAR(20) DEFAULT 'Pending',
- *     sent_date TIMESTAMPTZ DEFAULT NOW(),
- *     CHECK (status IN ('Pending', 
-              'Accepted', 
-              'Declined'))
- * );
+ * Invitations identify participants invited to an event
+ * and maintain their current RSVP status.
  *
- * Note: Database constraints, 
-              authentication, 
-              and RLS must be enforced server-side.
+ * Database Collection:
+ *   invitations
+ *
+ * Record Identification:
+ *   id           - Unique invitation identifier.
+ *   organizer_id - Event owner identifier.
+ *   event_id     - Associated event identifier.
+ *   user_id      - Invited participant identifier.
+ *   invited_by   - User who issued the invitation.
+ *
+ * RSVP Status:
+ *   1 - Pending.
+ *   2 - Going.
+ *   3 - Not Going.
+ *
+ * Database relationships and access permissions must
+ * be enforced through application validation and
+ * database security rules.
  */
 
-export const InvitationModel = {
-                                invitation_id: {
-                         type: "number", 
-                                            label: "Invitation ID", 
-                                            required: false, 
-                                            editable: false, 
-                                            rule: "integer" 
- },                        
-                                event_id: {
-                         type: "number", 
-                                            label: "Event ID", 
-                                            required: true, 
-                                            editable: false, 
-                                            rule: "integer" 
- },                        
-                                invited_by: {
-                         type: "text", 
-                                            label: "Invited By", 
-                                            required: true, 
-                                            editable: false, 
-                                            rule: "uuid" 
- },                        
-                                invitee_email: {
-                         type: "email", 
-                                            label: "Invitee Email", 
-                                            required: true, 
-                                            editable: true, 
-                                            maxLength: 255, 
-                                            rule: "email" 
- },                        
-                                invitee_id: {
-                         type: "text", 
-                                            label: "Invitee ID", 
-                                            required: false, 
-                                            editable: false, 
-                                            rule: "uuid" 
- },                        
-                                status: {
-                         type: "select", 
-                                            label: "Status", 
-                                            required: false, 
-                                            editable: true, 
-                                            options: ["Pending", 
-                                            "Accepted", 
-                                            "Declined"], 
-                                            defaultValue: "Pending" 
- },                        
-                                sent_date: {
-                         type: "datetime", 
-                                            label: "Sent Date", 
-                                            required: false, 
-                                            editable: false 
- },                        
-                              };
+export const InvitationModel =
+{
+       id:
+       {
+              type: "text",
+              label: "Invitation ID",
+              required: false,
+              editable: false
+       },
 
-export type InvitationFormValues = Partial<Record<keyof typeof InvitationModel, 
-              string | number | boolean | null>>;
+       organizer_id:
+       {
+              type: "text",
+              label: "Organizer ID",
+              required: true,
+              editable: false
+       },
+
+       event_id:
+       {
+              type: "text",
+              label: "Event ID",
+              required: true,
+              editable: false
+       },
+
+       user_id:
+       {
+              type: "text",
+              label: "Invited User",
+              required: false,
+              editable: false
+       },
+
+       invited_by:
+       {
+              type: "text",
+              label: "Invited By",
+              required: true,
+              editable: false
+       },
+
+       invitee_email:
+       {
+              type: "email",
+              label: "Invitee Email",
+              required: true,
+              editable: true,
+              maxLength: 255,
+              rule: "email"
+       },
+
+       rsvp_status:
+       {
+              type: "select",
+              label: "RSVP Status",
+              required: true,
+              editable: true,
+              defaultValue: 1,
+              options:
+                     [
+                            {
+                                   value: 1,
+                                   label: "Pending"
+                            },
+                            {
+                                   value: 2,
+                                   label: "Going"
+                            },
+                            {
+                                   value: 3,
+                                   label: "Not Going"
+                            }
+                     ]
+       },
+
+       sent_date:
+       {
+              type: "datetime",
+              label: "Sent Date",
+              required: false,
+              editable: false
+       }
+};
+
+export type InvitationFormValues = Partial<
+       Record<
+              keyof typeof InvitationModel,
+              string | number | boolean | Date | null
+       >
+>;

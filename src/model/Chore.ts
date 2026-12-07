@@ -1,68 +1,100 @@
 /**
- * BonFirio model: Chore
- * PostgreSQL table: chores
+ * File: Chore.ts
+ * Project: BonFirio
  *
- * SQL reference (run in Supabase SQL Editor, 
-              not in React Native):
+ * Description:
+ * Defines the model and form metadata for chores
+ * associated with an event.
  *
- * CREATE TABLE chores (
- *     chore_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
- *     event_id BIGINT NOT NULL REFERENCES events(event_id),
- *     description VARCHAR(255) NOT NULL,
- *     assigned_to UUID REFERENCES users(user_id),
- *     due_date TIMESTAMPTZ,
- *     completed BOOLEAN DEFAULT FALSE
- * );
+ * Chores represent activities to be performed during
+ * an event and may be assigned to a participant.
  *
- * Note: Database constraints, 
-              authentication, 
-              and RLS must be enforced server-side.
+ * Database Collection:
+ *   chores
+ *
+ * Record Identification:
+ *   id           - Unique chore identifier.
+ *   organizer_id - Event owner identifier.
+ *   event_id     - Associated event identifier.
+ *   user_id      - Assigned participant identifier.
+ *
+ * Database relationships and access permissions must
+ * be enforced through application validation and
+ * database security rules.
  */
 
-export const ChoreModel = {
-                      chore_id: {
-                                type: "number",
-                                label: "Chore ID",
-                                required: false,
-                                editable: false,
-                                rule: "integer"
-                      },
-                      event_id: {
-                                type: "number",
-                                label: "Event ID",
-                                required: true,
-                                editable: false,
-                                rule: "integer"
-                      },
+export const ChoreModel =
+{
+    id:
+    {
+        type: "text",
+        label: "Chore ID",
+        required: false,
+        editable: false
+    },
 
-                      description: {
-                                type: "text",
-                                label: "Chore Description",
-                                required: true,
-                                editable: true,
-                                maxLength: 255
-                      },
-                      assigned_to: {
-                                type: "text",
-                                label: "Assigned To",
-                                required: false,
-                                editable: true,
-                                rule: "uuid"
-                      },
-                      due_date: {
-                                type: "datetime",
-                                label: "Do Date",
-                                required: false,
-                                editable: true
-                      },
-                      completed: {
-                                type: "boolean",
-                                label: "Completed",
-                                required: false,
-                                editable: true,
-                                defaultValue: false
-                      },
+    organizer_id:
+    {
+        type: "text",
+        label: "Organizer ID",
+        required: true,
+        editable: false
+    },
+
+    event_id:
+    {
+        type: "text",
+        label: "Event ID",
+        required: true,
+        editable: false
+    },
+
+    user_id:
+    {
+        type: "text",
+        label: "Assigned To",
+        required: false,
+        editable: true
+    },
+
+    title:
+    {
+        type: "text",
+        label: "Chore Title",
+        required: true,
+        editable: true
+    },
+
+    description:
+    {
+        type: "text",
+        label: "Chore Description",
+        required: false,
+        editable: true,
+        maxLength: 255
+    },
+
+    due_date:
+    {
+        type: "datetime",
+        label: "Due Date",
+        required: false,
+        editable: true
+    },
+
+    isDone:
+    {
+        type: "boolean",
+        label: "Completed",
+        required: false,
+        editable: true,
+        defaultValue: false
+    }
 };
 
-export type ChoreFormValues = Partial<Record<keyof typeof ChoreModel,
-  string | number | boolean | null>>;
+export type ChoreFormValues = Partial<
+    Record<
+        keyof typeof ChoreModel,
+        string | number | boolean | Date | null
+    >
+>;

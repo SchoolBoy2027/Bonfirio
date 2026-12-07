@@ -25,14 +25,14 @@ import {
     Text,
     View
 } from "react-native";
-import { calendarSelectedDate } from "../constants/styles";
+import { calendarSelectedDate } from "../constants/appStyles";
 
 import { Calendar, type DateData } from "react-native-calendars";
 
 import { Ionicons } from "@expo/vector-icons";
 
 import DateUtils from "@/components/lib/DateUtils";
-import appStyles from "../constants/styles";
+import appStyles from "../constants/appStyles";
 import { testEvents } from "../data/testData";
 import { EventRecord } from "../model/dbSchema";
 
@@ -122,14 +122,14 @@ const CalendarScreen = ({ navigation }: CalendarScreenProps) => {
     const handleExpensePress = (event: EventRecord) => {
         navigation.navigate("ExpensesScreen", {
             event_id: event.id,
-            event_name:event.name ?? "None"
+            event_name: event.name ?? "None"
         });
     };
 
     const handleChoresPress = (event: EventRecord) => {
         navigation.navigate("ChoresScreen", {
             event_id: event.id,
-            event_name:event.name ?? "None"
+            event_name: event.name ?? "None"
         });
     };
 
@@ -142,7 +142,7 @@ const CalendarScreen = ({ navigation }: CalendarScreenProps) => {
     const handleParticipantsPress = (event: EventRecord) => {
         navigation.navigate("ParticipantsScreen", {
             event_id: event.id,
-            event_name:event.name ?? "None"
+            event_name: event.name ?? "None"
 
         });
     };
@@ -150,14 +150,14 @@ const CalendarScreen = ({ navigation }: CalendarScreenProps) => {
     const handleLocationPress = (event: EventRecord) => {
         navigation.navigate("LocationScreen", {
             event_id: event.id,
-            event_name:event.name ?? "None"
+            event_name: event.name ?? "None"
 
         });
     };
     const handleToDoPress = (event: EventRecord) => {
         navigation.navigate("ToDoScreen", {
             event_id: event.id,
-            event_name:event.name ?? "None"
+            event_name: event.name ?? "None"
 
         });
     };
@@ -179,7 +179,7 @@ const CalendarScreen = ({ navigation }: CalendarScreenProps) => {
                 markedDates={markedDates}
                 theme={{
                     todayTextColor: "#CC5500",
-                  
+
                     arrowColor: "#275640"
                 }}
                 renderHeader={(month) => (
@@ -192,7 +192,7 @@ const CalendarScreen = ({ navigation }: CalendarScreenProps) => {
                             {month.toString("MMMM")}
                         </Text>
 
-                        <Pressable                            
+                        <Pressable
                             onPress={handleTodayPress}
                         >
                             <Ionicons
@@ -206,10 +206,10 @@ const CalendarScreen = ({ navigation }: CalendarScreenProps) => {
 
             />
             <View style={appStyles.buttonRow}>
-                        <Text style={appStyles.sectionTitle}>
-                            My Events for {selectedDate}
-                        </Text>
-                        <Pressable
+                <Text style={appStyles.sectionTitle}>
+                    My Events for {selectedDate}
+                </Text>
+                <Pressable
                     style={appStyles.listButton}
                     onPress={handleListPress}
                 >

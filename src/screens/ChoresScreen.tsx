@@ -7,22 +7,21 @@
  * Database integration will be added later.
  */
 
-import React, { useState } from "react";
+import { useState } from "react";
 
 import {
-    View,
-    Text,
-    Pressable,
     FlatList,
-    ScrollView
+    Pressable,
+    Text,
+    View
 } from "react-native";
 
+import DateUtils from "@/components/lib/DateUtils";
+import appStyles from "@/constants/appStyles";
+import { testChores } from "@/data/testData";
+import { EventChoreRecord } from "@/model/dbSchema";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../navigation/AppNavigator";
-import appStyles from "@/constants/styles";
-import { EventChoreRecord } from "@/model/dbSchema";
-import { testChores } from "@/data/testData";
-import DateUtils from "@/components/lib/DateUtils";
 
 
 type ChoresScreenProps =
@@ -113,14 +112,14 @@ const ChoresScreen = ({ route }: ChoresScreenProps) => {
                             onPress={() => handleToggleComplete(item.id)}
                             accessibilityLabel="Toggle chore completion"
                         >
-                            
+
                             <Text style={appStyles.completeButtonText}>
                                 {item.isDone ? "Mark Not Done" : "Mark Done"}
                             </Text>
                         </Pressable>
-                    
+
                     </View>
-                  
+
                 )}
             />
 

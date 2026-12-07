@@ -1,72 +1,117 @@
 /**
- * BonFirio model: Expense
- * PostgreSQL table: expenses
+ * File: Expense.ts
+ * Project: BonFirio
  *
- * SQL reference (run in Supabase SQL Editor, 
-              not in React Native):
+ * Description:
+ * Defines the model and form metadata for expenses
+ * associated with an event.
  *
- * CREATE TABLE expenses (
- *     expense_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
- *     event_id BIGINT NOT NULL REFERENCES events(event_id),
- *     description VARCHAR(255) NOT NULL,
- *     amount NUMERIC(12,2) NOT NULL,
- *     paid_by UUID NOT NULL REFERENCES users(user_id),
- *     split_type VARCHAR(20) DEFAULT 'Equal',
- *     created_at TIMESTAMPTZ DEFAULT NOW(),
- *     CHECK (amount >= 0),
- *     CHECK (split_type IN ('Assigned', 
-              'Equal', 
-              'Custom'))
- * );
+ * Expenses may be assigned to a single participant
+ * or shared among event participants.
  *
- * Note: Database constraints, 
-              authentication, 
-              and RLS must be enforced server-side.
+ * Database Collection:
+ *   expenses
+ *
+ * Record Identification:
+ *   id           - Unique expense identifier.
+ *   organizer_id - Event owner identifier.
+ *   event_id     - Associated event identifier.
+ *   user_id      - Participant associated with the expense.
+ *
+ * Split Types:
+ *   1 - Single payer.
+ *   2 - Shared expense.
+ *
+ * Validation Requirements:
+ *   Expense amount must be greater than or equal to zero.
+ *   Split type must be either 1 or 2.
+ *
+ * Database relationships and access permissions must
+ * be enforced through application validation and
+ * database security rules.
  */
 
-export const ExpenseModel = {
-  expense_id: {
-              type: "number", 
-              label: "Expense ID", 
-              required: false, 
-              editable: false, 
-              rule: "integer" 
-              },                        
-  event_id: {
-              type: "number", 
-              label: "Event ID", 
-              required: true, 
-              editable: false, 
-              rule: "integer" 
-            },                        
-  description: {
-              type: "text", 
-              label: "Description", 
-              required: true, 
-              editable: true, 
-              maxLength: 255 
-            },                        
-  amount: {
-          type: "number", 
-          label: "Amount", 
-          required: true, 
-          editable: true, 
-          rule: "money" 
-          },                        
-  paid_by: {
-            type: "text", 
-            label: "Paid By", 
-            required: true, 
-            editable: false, 
-            rule: "uuid" 
-          },                        
-  created_at: {
-              type: "datetime", 
-              label: "Date", 
-              required: true, 
-              editable: false 
-              },                        
+export const ExpenseModel =
+{
+    id:
+    {
+        type: "text",
+        label: "Expense ID",
+        required: false,
+        editable: false
+    },
+
+    organizer_id:
+    {
+        type: "text",
+        label: "Organizer ID",
+        required: true,
+        editable: false
+    },
+
+    event_id:
+    {
+        type: "text",
+        label: "Event ID",
+        required: true,
+        editable: false
+    },
+
+    user_id:
+    {
+        type: "text",
+        label: "Paid By",
+        required: true,
+        editable: false
+    },
+
+    title:
+    {
+        type: "text",
+        label: "Expense Title",
+        required: true,
+        editable: true
+    },
+
+    description:
+    {
+        type: "text",
+        label: "Description",
+        required: false,
+        editable: true,
+        maxLength: 255
+    },
+
+    amount:
+    {
+        type: "number",
+        label: "Amount",
+        required: true,
+        editable: true,
+        rule: "money"
+    },
+
+    split_type:
+    {
+        type: "select",
+        label: "Split Type",
+        required: true,
+        editable: true,
+        defaultValue: 1
+    },
+
+    expense_date:
+    {
+        type: "datetime",
+        label: "Expense Date",
+        required: true,
+        editable: false
+    }
 };
 
-export type ExpenseFormValues = Partial<Record<keyof typeof ExpenseModel, 
-              string | number | boolean | null>>;
+export type ExpenseFormValues = Partial<
+    Record<
+        keyof typeof ExpenseModel,
+        string | number | boolean | Date | null
+    >
+>;

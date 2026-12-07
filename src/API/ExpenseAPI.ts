@@ -1,125 +1,145 @@
-
 /**
- * File: EventsAPI.ts
+ * File: ExpenseAPI.ts
  * Project: BonFirio
  *
  * Description:
- * Provides CRUD operations for the events table through DBWrapper.
+ * Provides CRUD operations for the expenses collection
+ * through DBWrapper.
+ *
+ * Expenses are associated with an organizer and an event.
+ * Each expense has an independent record ID and identifies
+ * the participant responsible for the payment.
  *
  * Functions:
- *   getEvents()    - Retrieves events with organizer information,
- *                    sorted by start_date.
- *   getEvent()     - Retrieves a single event by event_id.
- *   createEvent()  - Creates a new event record.
- *   updateEvent()  - Updates an existing event record.
- *   deleteEvent()  - Deletes an event record.
+ *   getExpenses()   - Retrieves expenses for an organizer and event.
+ *   getExpense()    - Retrieves a single expense.
+ *   createExpense() - Creates a new expense record.
+ *   updateExpense() - Updates an existing expense record.
+ *   deleteExpense() - Deletes an expense record.
  *
- * Database Tables:
- *   events
- *   users (organizer information)
+ * Database Collections:
+ *   expenses
+ *
+ * Dependencies:
+ *   DBWrapFirebase.ts (imported as DBWrapper)
  *
  * All database operations are performed through DBWrapper.
  */
 
-import DBWrapper from "../components/lib/DBWrapper";
-import Event from "../model/dbSchema";
+import DBWrapper from "../components/lib/DBWrapFirebase";
 
-type EventRecord = {
-    event_id: number;
-    organizer_id: number;
+type ExpenseRecord =
+{
+    id: string;
+    organizer_id: string;
+    event_id: string;
+    user_id: string;
     title: string;
     description: string | null;
-    start_date: string;
-    end_date: string;
-    location_name: string | null;
-    address: string | null;
-    latitude: number | null;
-    longitude: number | null;
-    created_at: string;
+    amount: number;
+    split_type: number;
+    expense_date: Date;
 };
 
-type EventWithOrganizer = EventRecord & {
-    organizer: {
-        first_name: string;
-        last_name: string;
-    } | null;
-};
-
-class EventsAPI {
-
+class ExpenseAPI
+{
     /**
-     * Retrieve all events with organizer information.
+     * Retrieve all expenses for an organizer and event,
+     * sorted by expense date.
      */
-    static async getEvents(): Promise<EventWithOrganizer[]> {
-        const events = await DBWrapper.selectLJoin(
-            "events",
-            {},
-            "*, organizer:users!organizer_id(first_name, last_name)",
-            "start_date",
+    public static async getExpenses(
+        organizerId: string,
+        eventId: string
+    ): Promise<ExpenseRecord[]>
+    {
+        const expenses = await DBWrapper.select(
+            "expenses",
+            {
+                organizer_id: organizerId,
+                event_id: eventId
+            },
+            "expense_date",
             true
         );
 
-        return events as unknown as EventWithOrganizer[];
+        return expenses as unknown as ExpenseRecord[];
     }
 
     /**
-     * Retrieve a single event by event_id.
+     * Retrieve a single expense by its record ID.
      */
-    static async getEvent(
-        eventId: number
-    ): Promise<EventWithOrganizer | null> {
-        const events = await DBWrapper.selectLJoin(
-            "events",
+    public static async getExpense(
+        organizerId: string,
+        eventId: string,
+        expenseId: string
+    ): Promise<ExpenseRecord | null>
+    {
+        const expenses = await DBWrapper.select(
+            "expenses",
             {
-                event_id: eventId
-            },
-            "*, organizer:users!organizer_id(first_name, last_name)"
+                organizer_id: organizerId,
+                event_id: eventId,
+                id: expenseId
+            }
         );
 
-        return (events[0] as unknown as EventWithOrganizer) ?? null;
+        return (expenses[0] as unknown as ExpenseRecord) ?? null;
     }
 
     /**
-     * Create a new event.
+     * Create a new expense.
+     *
+     * Firebase generates a unique record ID.
      */
-    static async createEvent(
-        values: Partial<EventRecord>
-    ) {
+    public static async createExpense(
+        values: Omit<ExpenseRecord, "id">
+    )
+    {
         return await DBWrapper.insert(
-            "events",
+            "expenses",
             values
         );
     }
 
     /**
-     * Update an existing event.
+     * Update an existing expense.
      */
-    static async updateEvent(
-        eventId: number,
-        values: Partial<EventRecord>
-    ) {
+    public static async updateExpense(
+        organizerId: string,
+        eventId: string,
+        expenseId: string,
+        values: Partial<Omit<ExpenseRecord, "id" | "organizer_id" | "event_id">>
+    )
+    {
         return await DBWrapper.update(
-            "events",
+            "expenses",
             values,
             {
-                event_id: eventId
+                organizer_id: organizerId,
+                event_id: eventId,
+                id: expenseId
             }
         );
     }
 
     /**
-     * Delete an existing event.
+     * Delete an existing expense.
      */
-    static async deleteEvent(
-        eventId: number
-    ) {
+    public static async deleteExpense(
+        organizerId: string,
+        eventId: string,
+        expenseId: string
+    )
+    {
         return await DBWrapper.delete(
-            "events",
+            "expenses",
             {
-                event_id: eventId
+                organizer_id: organizerId,
+                event_id: eventId,
+                id: expenseId
             }
         );
     }
 }
 
-export default EventsAPI;
+export default ExpenseAPI;

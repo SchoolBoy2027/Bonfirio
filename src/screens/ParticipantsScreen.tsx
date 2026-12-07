@@ -26,12 +26,11 @@ import {
     View
 } from "react-native";
 
+import appStyles from "@/constants/appStyles";
+import { testParticipants } from "@/data/testData";
+import { ParticipantRecord } from "@/model/dbSchema";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../navigation/AppNavigator";
-import appStyles from "@/constants/styles";
-import { ParticipantRecord } from "@/model/dbSchema";
-import { testParticipants } from "@/data/testData";
-import DateUtils from "@/components/lib/DateUtils";
 
 
 type ParticipantsScreenProps =
@@ -109,7 +108,7 @@ const Participants = ({ route }: ParticipantsScreenProps) => {
         <View style={appStyles.container}>
 
             <Text style={appStyles.sectionTitle}>
-                  {message}
+                {message}
             </Text>
 
             <FlatList

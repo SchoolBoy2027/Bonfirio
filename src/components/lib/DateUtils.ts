@@ -114,6 +114,19 @@ public static stringToDate(value: string): Date {
     public static copyDate(value: Date): Date {
         return new Date(value.getTime());
     }
+
+    /**
+     * timestampToDate()
+     * Converts a timestamp in milliseconds to a Date object.
+     *
+     * @param timestamp - Timestamp in milliseconds.
+     * @returns Date object.
+     */
+    public static timestampToDate(timestamp: number): Date
+    {
+        return new Date(timestamp);
+    }
+
 }
 
 export default DateUtils;

@@ -8,7 +8,7 @@ const supabase = createClient(supabaseUrl, supabaseKey);
 
 type DBRecord = Record<string, unknown>;
 
-class DBWrapper {
+class DBWrapSupabase {
   /**
    * Insert a record.
    * Object keys become database column names.
@@ -145,4 +145,4 @@ static async selectLJoin(
   }
 }
 
-export default DBWrapper;
+export default DBWrapSupabase;

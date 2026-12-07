@@ -30,9 +30,9 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../navigation/AppNavigator";
 
 import DateUtils from "@/components/lib/DateUtils";
-import appStyles from "@/constants/styles";
-import type { EventExpenseRecord } from "@/model/dbSchema";
+import appStyles from "@/constants/appStyles";
 import { testEventExpenses } from "@/data/testData";
+import type { EventExpenseRecord } from "@/model/dbSchema";
 
 type ExpensesScreenProps =
     NativeStackScreenProps<RootStackParamList, "ExpensesScreen">;
@@ -117,7 +117,7 @@ const ExpensesScreen = ({ route }: ExpensesScreenProps) => {
         <View style={appStyles.container}>
 
             <Text style={appStyles.sectionTitle}>
-               Expenses for Event #{event_id}
+                Expenses for Event #{event_id}
             </Text>
 
             <Pressable

@@ -13,20 +13,18 @@
 import { useEffect, useState } from "react";
 
 import {
-    StyleSheet,
     Text,
     View
 } from "react-native";
 
 import MapView, { Marker } from "react-native-maps";
 
-import appStyles from "@/constants/styles";
+import appStyles from "@/constants/appStyles";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../navigation/AppNavigator";
 
-import { LocationRecord } from "@/model/dbSchema";
 import { testLocations } from "@/data/testData";
-import DateUtils from "@/components/lib/DateUtils";
+import { LocationRecord } from "@/model/dbSchema";
 
 
 
@@ -89,12 +87,12 @@ const LocationScreen = ({ route }: LocationScreenProps) => {
                         {location.locationAddress}
                     </Text>
 
-                <Text style={appStyles.locationText}>
-                    {
-                        `Distance: ${distance} miles\n` +
-                        `Travel Time: ${travelTime} minutes\n` +
-                        `ETA: ${arrivalTime}`
-                    }
+                    <Text style={appStyles.locationText}>
+                        {
+                            `Distance: ${distance} miles\n` +
+                            `Travel Time: ${travelTime} minutes\n` +
+                            `ETA: ${arrivalTime}`
+                        }
                     </Text>
 
 

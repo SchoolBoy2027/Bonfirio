@@ -29,11 +29,11 @@ import {
 import CardDeck from "@/components/lib/CardDeck";
 import DateUtils from "@/components/lib/DateUtils";
 
-import appStyles from "@/constants/styles";
+import appStyles from "@/constants/appStyles";
+import { testEvents, testUsers } from "@/data/testData";
+import type { EventRecord } from "@/model/dbSchema";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../navigation/AppNavigator";
-import type { EventRecord } from "@/model/dbSchema";
-import { testEvents,testUsers } from "@/data/testData";
 
 type EventsScreenProps =
     NativeStackScreenProps<RootStackParamList, "EventsScreen">;
@@ -102,12 +102,12 @@ const EventsScreen = ({ navigation }: EventsScreenProps) => {
         return result;
     });
 
-    const handleEventPress = (eventId: string,eventName: string) => {
+    const handleEventPress = (eventId: string, eventName: string) => {
         console.log("Event Press:", eventId);
 
         navigation.navigate("ExpensesScreen", {
             event_id: eventId,
-            event_name:eventName
+            event_name: eventName
         });
     };
 
@@ -123,7 +123,7 @@ const EventsScreen = ({ navigation }: EventsScreenProps) => {
             item: (
                 <Pressable
                     style={appStyles.eventCard}
-                    onPress={() => handleEventPress(event.id,event.name??"None")}
+                    onPress={() => handleEventPress(event.id, event.name ?? "None")}
                 >
                     <Text style={appStyles.eventTitle}>
                         {event.name}
