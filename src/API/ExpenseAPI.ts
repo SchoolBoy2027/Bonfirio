@@ -140,6 +140,27 @@ class ExpenseAPI
             }
         );
     }
+
+    /**
+     * Retrieves all expenses associated with a user,
+     * regardless of the associated event.
+     *
+     * @param userId User identifier.
+     * @returns Expense records associated with the user.
+     */
+    public static async getUserExpenses(
+        userId: string
+    ): Promise<ExpenseRecord[]>
+    {
+        const records = await DBWrapper.select(
+            "expenses",
+            {
+                user_id: userId
+            }
+        );
+
+        return records as ExpenseRecord[];
+    }
 }
 
 export default ExpenseAPI;

@@ -28,6 +28,7 @@
  * be enforced through application validation and
  * database security rules.
  */
+import EventTypesAPI from "@/API/EventTypesAPI";
 
 export const EventModel =
 {
@@ -36,7 +37,8 @@ export const EventModel =
     type: "text",
     label: "Event ID",
     required: false,
-    editable: false
+    editable: false,
+    hidden: true
   },
 
   organizer_id:
@@ -44,7 +46,8 @@ export const EventModel =
     type: "select",
     label: "Organizer",
     required: true,
-    editable: false
+    editable: false,
+    hidden: true
   },
   event_type:
   {
@@ -52,7 +55,8 @@ export const EventModel =
     label: "Event Type",
     required: false,
     editable: true,
-    defaultValue: null
+    defaultValue: null,
+    query: EventTypesAPI.getEventTypeOptions
   },
   title:
   {
@@ -101,7 +105,8 @@ export const EventModel =
     type: "textarea",
     label: "Address",
     required: false,
-    editable: true
+    editable: true,
+
   },
 
   latitude:
@@ -110,7 +115,8 @@ export const EventModel =
     label: "Latitude",
     required: false,
     editable: false,
-    rule: "latitude"
+    rule: "latitude",
+    hidden: true
   },
 
   longitude:
@@ -119,7 +125,8 @@ export const EventModel =
     label: "Longitude",
     required: false,
     editable: false,
-    rule: "longitude"
+    rule: "longitude",
+    hidden: true
   },
 
   created_at:
@@ -127,7 +134,8 @@ export const EventModel =
     type: "datetime",
     label: "Created At",
     required: false,
-    editable: false
+    editable: false,
+    hidden: true
   }
 };
 

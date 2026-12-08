@@ -27,6 +27,7 @@
  * - label: Text displayed for the field.
  * - type: Determines the input control.
  * - required: Indicates whether a value is required.
+ * - hidden: Retains a field value without displaying its control.
  *
  * Supported Input Types:
  * - text: Single-line text input.
@@ -50,7 +51,7 @@
  * - Parent components handle submitted form data.
  */
 
-import { useState } from "react";
+import { useState, useEffect  } from "react";
 
 import {
     FlatList,
@@ -69,6 +70,7 @@ import DateTimePicker, {
 import styles from "../../constants/FormBuilderStyles";
 import DateUtils from "./DateUtils";
 import FormValidator from "./FormValidator";
+
 
 
 /**
@@ -116,6 +118,9 @@ export type SelectOption = {
  * @property required - Optional flag indicating whether the
  * field must contain a value. Defaults to false.
  *
+ * @property hidden - Optional flag preventing field rendering.
+ * Hidden values remain in form state and are validated and submitted.
+ *
  * @property options - Optional array of SelectOption objects
  * defining the available choices for a select field.
  */
@@ -124,7 +129,9 @@ export type FormInput = {
     label: string;
     type: "text" | "multiline" | "date" | "select" | "currency" | "integer" | "number";
     required?: boolean;
+    hidden?: boolean;
     options?: SelectOption[];
+    query?: () => Promise<SelectOption[]>;
 };
 
 /**
@@ -210,8 +217,61 @@ const FormBuilder = ({
     const [activeDate, setActiveDate] =
         useState<string | null>(null);
 
+    const [queryOptions, setQueryOptions] =
+    useState<Record<string, SelectOption[]>>({});
+
     const [validator] = useState(() => new FormValidator());
 
+    const visibleInputs = inputs.filter((input) => {
+        return input.hidden !== true;
+    });
+
+    const hasHiddenErrors = inputs.some((input) => {
+        return input.hidden === true && Boolean(errors[input.name]);
+    });
+
+    /**
+     * loadQueryOptions()
+     * Retrieves dynamic selection options for fields
+     * containing a query function.
+     *
+     * @returns Promise<void>
+     */
+    const loadQueryOptions = async (): Promise<void> =>
+    {
+        const results: Record<string, SelectOption[]> = {};
+
+        for (const input of inputs)
+        {
+            if (input.type === "select" && input.query && !input.hidden)
+            {
+                try
+                {
+                    results[input.name] = await input.query();
+
+                    console.log(
+                        "Query options:",
+                        input.name,
+                        results[input.name]
+                    );
+                }
+                catch (error)
+                {
+                    console.error(
+                        "Error loading options for " + input.name,
+                        error
+                    );
+                }
+            }
+        }
+
+        setQueryOptions(results);
+    };
+
+    useEffect(() =>
+    {
+        loadQueryOptions();
+    }, []);
     /**
      * handleChange()
      * Updates the value of a field and clears its validation error.
@@ -435,6 +495,8 @@ const FormBuilder = ({
      * @returns React input element.
      */
     const renderSelect = (input: FormInput, value: string) => {
+        const options = queryOptions[input.name] ?? input.options ?? [];
+
         return (
             <View>
                 <Pressable
@@ -442,9 +504,10 @@ const FormBuilder = ({
                     onPress={() => setActiveSelect(input.name)}
                 >
                     <Text>
-                        {input.options?.find(
+                        {options.find(
                             (option) => option.value === value
                         )?.label || "Select an option"}
+
                     </Text>
                 </Pressable>
 
@@ -457,7 +520,7 @@ const FormBuilder = ({
                     <View style={styles.modalContainer}>
                         <View style={styles.modalContent}>
                             <FlatList
-                                data={input.options || []}
+                                data={options}
                                 keyExtractor={(item) => item.value}
                                 renderItem={({ item }) => (
                                     <Pressable
@@ -539,7 +602,7 @@ const FormBuilder = ({
     return (
         <View style={styles.container}>
 
-            {inputs.map((input) => (
+            {visibleInputs.map((input) => (
                 <View key={input.name} style={styles.field}>
 
                     <Text style={styles.label}>
@@ -560,6 +623,12 @@ const FormBuilder = ({
 
                 </View>
             ))}
+            {hasHiddenErrors && (
+                <Text style={styles.error}>
+                    Required or invalid internal form data.
+                </Text>
+            )}
+
             {/* Add the submit button at the bottom */}
             <Pressable
                 style={styles.button}

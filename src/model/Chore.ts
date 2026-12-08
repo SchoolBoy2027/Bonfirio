@@ -30,7 +30,9 @@ export const ChoreModel =
         type: "text",
         label: "Chore ID",
         required: false,
-        editable: false
+        editable: false,
+        hidden: true
+
     },
 
     organizer_id:
@@ -38,7 +40,8 @@ export const ChoreModel =
         type: "text",
         label: "Organizer ID",
         required: true,
-        editable: false
+        editable: false,
+        hidden: true
     },
 
     event_id:
@@ -46,15 +49,16 @@ export const ChoreModel =
         type: "text",
         label: "Event ID",
         required: true,
-        editable: false
+        editable: false,
+        hidden: true
     },
 
     user_id:
     {
-        type: "text",
+        type: "select",
         label: "Assigned To",
         required: false,
-        editable: true
+        editable: true,
     },
 
     title:

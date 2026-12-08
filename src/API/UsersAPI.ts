@@ -149,28 +149,21 @@ class UsersAPI {
         );
     }
 
-    /**
-     * Retrieve user selection options sorted by nickname.
-     *
-     * The user_id is used as the option value and the
-     * nickname is used as the displayed label.
+   /**
+     * getUserOptions()
+     * Retrieves users by nickname for selection controls.
      *
      * @returns Array of user selection options.
      */
-    public static async getUserOptions() {
-        const users = await DBWrapper.select(
+    public static async getUserOptions(): Promise<
+        { label: string; value: string }[]
+    >
+    {
+        const options = await DBWrapper.selectOptions(
             "users",
-            {},
-            "nickname",
-            true
+            "user_id",
+            "nickname"
         );
-
-        const options = users.map((user) => {
-            return {
-                value: user.user_id,
-                label: user.nickname
-            };
-        });
 
         return options;
     }

@@ -14,11 +14,12 @@
  * form rendering, input handling, and validation logic.
  */
 import { StyleSheet } from "react-native";
+import appStyles from "./appStyles";
 
 const styles = StyleSheet.create({
       container: {
         padding: 16,
-         backgroundColor: "#0b4a7e",
+         backgroundColor: "#3c8665",
     },
     field: {
         marginBottom: 15

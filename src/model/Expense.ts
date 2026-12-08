@@ -38,7 +38,8 @@ export const ExpenseModel =
         type: "text",
         label: "Expense ID",
         required: false,
-        editable: false
+        editable: false,
+        hidden: true
     },
 
     organizer_id:
@@ -46,12 +47,13 @@ export const ExpenseModel =
         type: "text",
         label: "Organizer ID",
         required: true,
-        editable: false
+        editable: false,
+        hidden: true
     },
 
     event_id:
     {
-        type: "text",
+        type: "select",
         label: "Event ID",
         required: true,
         editable: false
@@ -59,7 +61,7 @@ export const ExpenseModel =
 
     user_id:
     {
-        type: "text",
+        type: "select",
         label: "Paid By",
         required: true,
         editable: false

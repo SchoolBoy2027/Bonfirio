@@ -140,6 +140,32 @@ class ToDoAPI
             }
         );
     }
+    /**
+     * getUserToDos
+     *
+     * Retrieves all ToDo records assigned to the
+     * specified user across all events.
+     *
+     * Sorting is handled by ToDoList.
+     *
+     * @param userId Assigned user identifier.
+     * @returns Promise<ToDoRecord[]>
+     */
+    public static async getUserToDos(
+        userId: string
+    ): Promise<ToDoRecord[]>
+    {
+        const records = await DBWrapper.select(
+            "todos",
+            {
+                user_id: userId
+            }
+        );
+
+        return records as unknown as ToDoRecord[];
+    }
+
+
 }
 
 export default ToDoAPI;

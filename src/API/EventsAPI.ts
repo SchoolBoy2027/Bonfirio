@@ -27,20 +27,20 @@
 import DBWrapper from "../components/lib/DBWrapFirebase";
 
 type EventRecord =
-{
-    event_id: string;
-    organizer_id: string;
-    title: string;
-    description: string | null;
-    start_date: Date;
-    end_date: Date;
-    location_name: string | null;
-    address: string | null;
-    latitude: number | null;
-    longitude: number | null;
-    event_type: string| null;
-    created_at: Date;
-};
+    {
+        event_id: string;
+        organizer_id: string;
+        title: string;
+        description: string | null;
+        start_date: Date;
+        end_date: Date;
+        location_name: string | null;
+        address: string | null;
+        latitude: number | null;
+        longitude: number | null;
+        event_type: string;
+        created_at: Date;
+    };
 
 type EventWithOrganizer = EventRecord &
 {
@@ -51,13 +51,11 @@ type EventWithOrganizer = EventRecord &
     } | null;
 };
 
-class EventsAPI
-{
+class EventsAPI {
     /**
      * Retrieve all events with organizer information.
      */
-    public static async getEvents(): Promise<EventWithOrganizer[]>
-    {
+    public static async getEvents(): Promise<EventWithOrganizer[]> {
         const events = await DBWrapper.selectLJoin(
             "events",
             {},
@@ -82,8 +80,7 @@ class EventsAPI
      */
     public static async getEvent(
         eventId: string
-    ): Promise<EventWithOrganizer | null>
-    {
+    ): Promise<EventWithOrganizer | null> {
         const events = await DBWrapper.selectLJoin(
             "events",
             {
@@ -108,12 +105,25 @@ class EventsAPI
      */
     public static async createEvent(
         values: Partial<EventRecord>
-    )
-    {
-        return await DBWrapper.insert(
+    ) {
+        const eventId = await DBWrapper.generateRecordId(
             "events",
-            values
+            values.organizer_id!
         );
+
+        const record = {
+            ...values,
+            event_id: eventId,
+            event_type: values.event_type ?? "None"
+        };
+
+        const records = await DBWrapper.insert(
+            "events",
+            record,
+            eventId
+        );
+
+        return records;
     }
 
     /**
@@ -122,8 +132,7 @@ class EventsAPI
     public static async updateEvent(
         eventId: string,
         values: Partial<EventRecord>
-    )
-    {
+    ) {
         return await DBWrapper.update(
             "events",
             values,
@@ -138,8 +147,7 @@ class EventsAPI
      */
     public static async deleteEvent(
         eventId: string
-    )
-    {
+    ) {
         return await DBWrapper.delete(
             "events",
             {

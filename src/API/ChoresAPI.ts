@@ -139,6 +139,31 @@ class ChoresAPI
             }
         );
     }
+    /**
+     * getUserChores
+     *
+     * Retrieves all chore records assigned to the
+     * specified user across all events.
+     *
+     * Sorting is handled by ChoreList.
+     *
+     * @param userId Assigned user identifier.
+     * @returns Promise<ChoreRecord[]>
+     */
+    public static async getUserChores(
+        userId: string
+    ): Promise<ChoreRecord[]>
+    {
+        const records = await DBWrapper.select(
+            "chores",
+            {
+                user_id: userId
+            }
+        );
+
+        return records as unknown as ChoreRecord[];
+    }
+
 }
 
 export default ChoresAPI;

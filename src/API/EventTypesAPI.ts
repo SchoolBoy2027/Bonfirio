@@ -97,6 +97,28 @@ class EventTypesAPI
         eventTypeId++;
         return eventTypeId;
     }
+
+        /**
+         * getEventTypeOptions()
+         * Retrieves active event types for selection controls.
+         *
+         * @returns Array of event type selection options.
+         */
+        public static async getEventTypeOptions(): Promise<
+            { label: string; value: string }[]
+        >
+        {
+            const options = await DBWrapper.selectOptions(
+                "event_type",
+                "event_type_id",
+                "name",
+                { is_active: true }
+            );
+
+            return options;
+        }
 }
+
+
 
 export default EventTypesAPI;

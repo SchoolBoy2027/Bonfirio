@@ -47,33 +47,34 @@
  */
 
 import {
-    initializeApp,
-    getApps,
+    FirebaseOptions,
     getApp,
-    FirebaseOptions
+    getApps,
+    initializeApp
 } from "firebase/app";
 
 import {
-    Firestore,
-    getFirestore,
     collection,
     doc,
-    setDoc,
+    DocumentData,
+    Firestore,
     getDocs,
-    query,
-    where,
+    getFirestore,
     orderBy,
-    writeBatch,
+    query,
     QueryConstraint,
-    DocumentData
+    setDoc,
+    Timestamp,
+    where,
+    writeBatch
 } from "firebase/firestore";
 
 import DateUtils from "./DateUtils";
+import { firebaseConfig } from "./DBWrapConfigFirebase";
 
 type DBRecord = Record<string, unknown>;
 
-export interface DBJoin
-{
+export interface DBJoin {
     table: string;
     localKey: string;
     foreignKey: string;
@@ -81,8 +82,7 @@ export interface DBJoin
     columns?: string[];
 }
 
-class DBWrapFirebase
-{
+class DBWrapFirebase {
     private static db: Firestore;
 
     /**
@@ -90,16 +90,13 @@ class DBWrapFirebase
      *
      * @param config Firebase application configuration.
      */
-    public static initialize(config: FirebaseOptions): void
-    {
+    public static initialize(config: FirebaseOptions): void {
         let app;
 
-        if (getApps().length === 0)
-        {
+        if (getApps().length === 0) {
             app = initializeApp(config);
         }
-        else
-        {
+        else {
             app = getApp();
         }
 
@@ -121,19 +118,16 @@ class DBWrapFirebase
         table: string,
         values: DBRecord,
         documentId: string = ""
-    ): Promise<DBRecord[]>
-    {
+    ): Promise<DBRecord[]> {
         const db = this.getDatabase();
         const tableRef = collection(db, table);
 
         let documentRef;
 
-        if (documentId === "")
-        {
+        if (documentId === "") {
             documentRef = doc(tableRef);
         }
-        else
-        {
+        else {
             documentRef = doc(tableRef, documentId);
         }
 
@@ -162,18 +156,15 @@ class DBWrapFirebase
         filters: DBRecord = {},
         orderByField: string = "",
         ascending: boolean = true
-    ): Promise<DBRecord[]>
-    {
+    ): Promise<DBRecord[]> {
         const db = this.getDatabase();
         const tableRef = collection(db, table);
         const constraints = this.buildFilters(filters);
 
-        if (orderByField !== "")
-        {
+        if (orderByField !== "") {
             let direction: "asc" | "desc" = "asc";
 
-            if (!ascending)
-            {
+            if (!ascending) {
                 direction = "desc";
             }
 
@@ -187,17 +178,57 @@ class DBWrapFirebase
 
         const records: DBRecord[] = [];
 
-        for (const document of snapshot.docs)
-        {
-            records.push(
+        for (const document of snapshot.docs) {
+            const record =
             {
                 ...document.data(),
                 id: document.id
-            });
+            };
+
+            records.push(this.convertRecord(record));
         }
 
         return records;
     }
+
+        /**
+         * selectOptions()
+         * Retrieves records as label/value pairs for selection controls.
+         *
+         * Records are filtered using the supplied conditions and
+         * sorted alphabetically by the label field.
+         *
+         * @param table - Collection or table name.
+         * @param valueField - Field containing the stored value.
+         * @param labelField - Field containing the displayed label.
+         * @param filters - Optional record selection conditions.
+         * @returns Array of label/value objects.
+         */
+        public static async selectOptions(
+            table: string,
+            valueField: string,
+            labelField: string,
+            filters: Record<string, unknown> = {}
+        ): Promise<{ label: string; value: string }[]>
+        {
+            const records = await this.select(
+                table,
+                filters,
+                labelField,
+                true
+            );
+
+            const options = records.map((record) =>
+            {
+                return {
+                    label: String(record[labelField] ?? ""),
+                    value: String(record[valueField] ?? "")
+                };
+            });
+
+            return options;
+        }
+
 
     /**
      * Select records with associated records from related collections.
@@ -221,8 +252,7 @@ class DBWrapFirebase
         joins: DBJoin[] = [],
         orderByField: string = "",
         ascending: boolean = true
-    ): Promise<DBRecord[]>
-    {
+    ): Promise<DBRecord[]> {
         const records = await this.select(
             table,
             filters,
@@ -230,20 +260,16 @@ class DBWrapFirebase
             ascending
         );
 
-        for (const join of joins)
-        {
+        for (const join of joins) {
             const cache = new Map<unknown, DBRecord | null>();
 
-            for (const record of records)
-            {
+            for (const record of records) {
                 const localValue = record[join.localKey];
 
                 let relatedRecord: DBRecord | null = null;
 
-                if (localValue !== null && localValue !== undefined)
-                {
-                    if (!cache.has(localValue))
-                    {
+                if (localValue !== null && localValue !== undefined) {
+                    if (!cache.has(localValue)) {
                         const relatedRecords = await this.select(
                             join.table,
                             {
@@ -251,16 +277,13 @@ class DBWrapFirebase
                             }
                         );
 
-                        if (relatedRecords.length > 0)
-                        {
+                        if (relatedRecords.length > 0) {
                             relatedRecord = relatedRecords[0];
 
-                            if (join.columns && join.columns.length > 0)
-                            {
+                            if (join.columns && join.columns.length > 0) {
                                 const selectedColumns: DBRecord = {};
 
-                                for (const column of join.columns)
-                                {
+                                for (const column of join.columns) {
                                     selectedColumns[column] =
                                         relatedRecord[column];
                                 }
@@ -294,17 +317,14 @@ class DBWrapFirebase
         table: string,
         values: DBRecord,
         filters: DBRecord
-    ): Promise<DBRecord[]>
-    {
-        if (Object.keys(filters).length === 0)
-        {
+    ): Promise<DBRecord[]> {
+        if (Object.keys(filters).length === 0) {
             throw new Error(
                 "Update requires at least one filter."
             );
         }
 
-        if (Object.prototype.hasOwnProperty.call(values, "id"))
-        {
+        if (Object.prototype.hasOwnProperty.call(values, "id")) {
             throw new Error(
                 "Document IDs cannot be updated."
             );
@@ -320,23 +340,23 @@ class DBWrapFirebase
         const records: DBRecord[] = [];
         const batch = writeBatch(db);
 
-        for (const document of snapshot.docs)
-        {
+        for (const document of snapshot.docs) {
             batch.update(
                 document.ref,
                 values as DocumentData
             );
 
-            records.push(
+            const record =
             {
                 ...document.data(),
                 ...values,
                 id: document.id
-            });
+            };
+
+            records.push(this.convertRecord(record));
         }
 
-        if (records.length > 0)
-        {
+        if (records.length > 0) {
             await batch.commit();
         }
 
@@ -353,10 +373,8 @@ class DBWrapFirebase
     public static async delete(
         table: string,
         filters: DBRecord
-    ): Promise<DBRecord[]>
-    {
-        if (Object.keys(filters).length === 0)
-        {
+    ): Promise<DBRecord[]> {
+        if (Object.keys(filters).length === 0) {
             throw new Error(
                 "Delete requires at least one filter."
             );
@@ -372,19 +390,19 @@ class DBWrapFirebase
         const records: DBRecord[] = [];
         const batch = writeBatch(db);
 
-        for (const document of snapshot.docs)
-        {
+        for (const document of snapshot.docs) {
             batch.delete(document.ref);
 
-            records.push(
+            const record =
             {
                 ...document.data(),
                 id: document.id
-            });
+            };
+
+            records.push(this.convertRecord(record));
         }
 
-        if (records.length > 0)
-        {
+        if (records.length > 0) {
             await batch.commit();
         }
 
@@ -399,12 +417,10 @@ class DBWrapFirebase
      */
     private static buildFilters(
         filters: DBRecord
-    ): QueryConstraint[]
-    {
+    ): QueryConstraint[] {
         const constraints: QueryConstraint[] = [];
 
-        for (const [column, value] of Object.entries(filters))
-        {
+        for (const [column, value] of Object.entries(filters)) {
             constraints.push(
                 where(column, "==", value)
             );
@@ -414,101 +430,154 @@ class DBWrapFirebase
     }
 
     /**
+     * Convert Firebase-specific record values into standard JavaScript values.
+     *
+     * @param record Database record.
+     * @returns Converted database record.
+     */
+    private static convertRecord(record: DBRecord): DBRecord {
+        const converted: DBRecord = {};
+
+        for (const [key, value] of Object.entries(record)) {
+            converted[key] = this.convertDates(value);
+        }
+
+        return converted;
+    }
+
+    /**
+     * Convert Firebase timestamps into JavaScript Date objects.
+     * Supports nested objects and arrays.
+     *
+     * @param value Database field value.
+     * @returns Converted field value.
+     */
+    private static convertDates(value: unknown): unknown {
+        let result: unknown = value;
+
+        if (value instanceof Timestamp) {
+            result = DateUtils.timestampToDate(value.toMillis());
+        }
+        else if (
+            value !== null &&
+            typeof value === "object" &&
+            "seconds" in value &&
+            "nanoseconds" in value &&
+            typeof value.seconds === "number" &&
+            typeof value.nanoseconds === "number"
+        ) {
+            const milliseconds =
+                (value.seconds * 1000) +
+                (value.nanoseconds / 1000000);
+
+            result = DateUtils.timestampToDate(milliseconds);
+        }
+        else if (Array.isArray(value)) {
+            const converted: unknown[] = [];
+
+            for (const item of value) {
+                converted.push(this.convertDates(item));
+            }
+
+            result = converted;
+        }
+        else if (
+            value !== null &&
+            typeof value === "object" &&
+            Object.getPrototypeOf(value) === Object.prototype
+        ) {
+            result = this.convertRecord(value as DBRecord);
+        }
+
+        return result;
+    }
+
+    /**
      * Retrieve the initialized database connection.
      *
      * @returns Firebase database connection.
      */
-    private static getDatabase(): Firestore
-    {
-        if (!this.db)
-        {
-            throw new Error(
-                "Firebase database has not been initialized."
-            );
+    private static getDatabase(): Firestore {
+        if (!this.db) {
+            this.initialize(firebaseConfig);
         }
 
         return this.db;
     }
 
-/**
- * generateRecordId()
- * Generates a sequential record identifier based on
- * the collection name, organizer ID, and current date.
- *
- * Format: prefix.organizer_id.YYMMDD.###
- *
- * The sequence increments independently for each
- * collection, organizer, and calendar date.
- *
- * @param table Database collection name.
- * @param organizerId Organizer's user identifier.
- * @returns Generated record identifier.
- */
-public static async generateRecordId(
-    table: string,
-    organizerId: string
-): Promise<string>
-{
-    const prefixes: Record<string, string> =
-    {
-        events: "evt",
-        expenses: "exp",
-        todos: "todo",
-        invitations: "inv",
-        locations: "loc",
-        chores: "chr"
-    };
-
-    const prefix = prefixes[table];
-
-    if (!prefix)
-    {
-        throw new Error(`Unsupported table: ${table}`);
-    }
-
-    const currentDate = DateUtils.currentDate();
-    const shortDate = currentDate.substring(2);
-    const dateStr = shortDate.replace(/-/g, "");
-
-    const baseId = `${prefix}.${organizerId}.${dateStr}.`;
-
-    const records = await this.select(
-        table,
+    /**
+     * generateRecordId()
+     * Generates a sequential record identifier based on
+     * the collection name, organizer ID, and current date.
+     *
+     * Format: prefix.organizer_id.YYMMDD.###
+     *
+     * The sequence increments independently for each
+     * collection, organizer, and calendar date.
+     *
+     * @param table Database collection name.
+     * @param organizerId Organizer's user identifier.
+     * @returns Generated record identifier.
+     */
+    public static async generateRecordId(
+        table: string,
+        organizerId: string
+    ): Promise<string> {
+        const prefixes: Record<string, string> =
         {
-            organizer_id: organizerId
+            events: "evt",
+            expenses: "exp",
+            todos: "todo",
+            invitations: "inv",
+            locations: "loc",
+            chores: "chr"
+        };
+
+        const prefix = prefixes[table];
+
+        if (!prefix) {
+            throw new Error(`Unsupported table: ${table}`);
         }
-    );
 
-    let sequence = 0;
+        const currentDate = DateUtils.currentDate();
+        const shortDate = currentDate.substring(2);
+        const dateStr = shortDate.replace(/-/g, "");
 
-    for (const record of records)
-    {
-        const recordId = String(record.id);
+        const baseId = `${prefix}.${organizerId}.${dateStr}.`;
 
-        if (recordId.startsWith(baseId))
-        {
-            const recordSequence = Number(
-                recordId.substring(baseId.length)
-            );
-
-            if (recordSequence > sequence)
+        const records = await this.select(
+            table,
             {
-                sequence = recordSequence;
+                organizer_id: organizerId
+            }
+        );
+
+        let sequence = 0;
+
+        for (const record of records) {
+            const recordId = String(record.id);
+
+            if (recordId.startsWith(baseId)) {
+                const recordSequence = Number(
+                    recordId.substring(baseId.length)
+                );
+
+                if (recordSequence > sequence) {
+                    sequence = recordSequence;
+                }
             }
         }
+
+        sequence++;
+
+        if (sequence > 999) {
+            throw new Error(`Record sequence exceeded for ${baseId}`);
+        }
+
+        const recordId = baseId + String(sequence).padStart(3, "0");
+
+        return recordId;
     }
-
-    sequence++;
-
-    if (sequence > 999)
-    {
-        throw new Error(`Record sequence exceeded for ${baseId}`);
-    }
-
-    const recordId = baseId + String(sequence).padStart(3, "0");
-
-    return recordId;
-}
 
 }
 

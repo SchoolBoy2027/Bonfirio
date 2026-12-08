@@ -18,7 +18,8 @@
  * - Uses DateUtils for date operations.
  */
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import EventsAPI from "../API/EventsAPI";
 import {
     FlatList,
     Pressable,
@@ -33,15 +34,17 @@ import { Ionicons } from "@expo/vector-icons";
 
 import DateUtils from "@/components/lib/DateUtils";
 import appStyles from "../constants/appStyles";
-import { testEvents } from "../data/testData";
+import { testEvents, testInvitations, testUsers } from "../data/testData";
 import { EventRecord } from "../model/dbSchema";
 
 import type { CalendarScreenProps } from "../navigation/AppNavigator";
 
 
 
+
+
 // Set to false when connecting to the database.
-const useTestData: boolean = true;
+const useTestData: boolean = false;
 
 
 const CalendarScreen = ({ navigation }: CalendarScreenProps) => {
@@ -49,20 +52,47 @@ const CalendarScreen = ({ navigation }: CalendarScreenProps) => {
     const [selectedDate, setSelectedDate] =
         useState<string>(DateUtils.currentDate());
 
-    // Use local test data until database integration.
-    const events: EventRecord[] = [];
+    const [events, setEvents] =
+        useState<EventRecord[]>([]);
+        
+    useEffect(() =>
+    {
+        loadEvents();
+    }, []);
 
-    if (useTestData) {
-        events.push(...testEvents);
-    }
+    /**
+     * Load events from local test data or the database.
+     */
+    const loadEvents = async () =>
+    {
+        try
+        {
+            if (useTestData)
+            {
+                setEvents(testEvents);
+            }
+            else
+            {
+                const records = await EventsAPI.getEvents();
+
+                console.log("Start date:", records[0]?.start_date);
+                console.log("End date:", records[0]?.end_date);
+                setEvents(records);
+            }
+        }
+        catch (error)
+        {
+            console.error("Error loading events:", error);
+        }
+    };
 
     // Build calendar event highlighting.
     const markedDates: Record<string, any> = {};
 
     events.forEach((event) => {
-        if (event.startDateTime && event.endDateTime) {
-            const current = DateUtils.copyDate(event.startDateTime);
-            const end = event.endDateTime;
+        if (event.start_date && event.end_date) {
+            const current = DateUtils.copyDate(event.start_date);
+            const end = event.end_date;
 
             while (
                 !Number.isNaN(current.getTime()) &&
@@ -71,8 +101,8 @@ const CalendarScreen = ({ navigation }: CalendarScreenProps) => {
             ) {
                 const date = DateUtils.dateToString(current);
                 markedDates[date] = {
-                    startingDay: date === DateUtils.dateToString(event.startDateTime),
-                    endingDay: date === DateUtils.dateToString(event.endDateTime),
+                    startingDay: date === DateUtils.dateToString(event.start_date),
+                    endingDay: date === DateUtils.dateToString(event.end_date),
                     color: "#CC5500",
                     textColor: "#FFFFFF"
                 };
@@ -92,8 +122,8 @@ const CalendarScreen = ({ navigation }: CalendarScreenProps) => {
     // Find events occurring on the selected date.
     const selectedEvents = events.filter((event) => {
         return (
-            selectedDate >= DateUtils.dateToString(event.startDateTime) &&
-            selectedDate <= DateUtils.dateToString(event.endDateTime)
+            selectedDate >= DateUtils.dateToString(event.start_date) &&
+            selectedDate <= DateUtils.dateToString(event.end_date)
         );
     });
 
@@ -110,7 +140,7 @@ const CalendarScreen = ({ navigation }: CalendarScreenProps) => {
     };
 
     const handleEventPress = (event: EventRecord) => {
-        const eventId = event.id;
+        const eventId = event.event_id;
 
         //   console.log("Event Press:", eventId);
 
@@ -121,43 +151,52 @@ const CalendarScreen = ({ navigation }: CalendarScreenProps) => {
 
     const handleExpensePress = (event: EventRecord) => {
         navigation.navigate("ExpensesScreen", {
-            event_id: event.id,
-            event_name: event.name ?? "None"
+            event_id: event.event_id,
+            event_name: event.title ?? "None",
+            isOrganizer: false
+
         });
     };
 
     const handleChoresPress = (event: EventRecord) => {
         navigation.navigate("ChoresScreen", {
-            event_id: event.id,
-            event_name: event.name ?? "None"
+            event_id: event.event_id,
+            event_name: event.title ?? "None",
+            isOrganizer: false
         });
     };
 
     const handleListPress = () => {
         navigation.navigate("EventsScreen", {
-            user_id: "1"
+            user_id: testUsers[0].user_id
         });
     };
 
     const handleParticipantsPress = (event: EventRecord) => {
-        navigation.navigate("ParticipantsScreen", {
-            event_id: event.id,
-            event_name: event.name ?? "None"
+        navigation.navigate("InvitationsScreen", {
+            event_id: event.event_id,
+            event_name: event.title ?? "None",
+            isOrganizer: false
+
 
         });
     };
 
     const handleLocationPress = (event: EventRecord) => {
         navigation.navigate("LocationScreen", {
-            event_id: event.id,
-            event_name: event.name ?? "None"
+            event_id: event.event_id,
+            event_name: event.title ?? "None",
+            isOrganizer: false
+
 
         });
     };
     const handleToDoPress = (event: EventRecord) => {
         navigation.navigate("ToDoScreen", {
-            event_id: event.id,
-            event_name: event.name ?? "None"
+            event_id: event.event_id,
+            event_name: event.title ?? "None",
+            isOrganizer: false
+
 
         });
     };
@@ -221,11 +260,11 @@ const CalendarScreen = ({ navigation }: CalendarScreenProps) => {
             <FlatList
                 style={appStyles.eventScroll}
                 data={selectedEvents}
-                keyExtractor={(item) => item.id}
+                keyExtractor={(item) => item.event_id}
                 contentContainerStyle={appStyles.eventList}
                 ListEmptyComponent={
                     <Text style={appStyles.emptyText}>
-                        No events scheduled.
+                        Just click a date will ya??  I can do something, really?!!?!
                     </Text>
                 }
                 renderItem={({ item }) => (
@@ -237,7 +276,7 @@ const CalendarScreen = ({ navigation }: CalendarScreenProps) => {
                         >
                             <View style={appStyles.titleRow}>
                                 <Text style={appStyles.eventTitle}>
-                                    {item.name}
+                                    {item.title}
                                 </Text>
 
                                 <Pressable
@@ -251,20 +290,20 @@ const CalendarScreen = ({ navigation }: CalendarScreenProps) => {
                                         color="#275640"
                                     />
                                     <Text style={appStyles.eventActionText}>
-                                        {item.locationName}
+                                        {item.location_name}
                                     </Text>
                                 </Pressable>
                             </View>
                             <Text style={appStyles.eventDetail}>
-                                Organized by {item.organizerName}
+                                Organized by {testUsers.find((user) => user.user_id === item.organizer_id)?.nickname}
                             </Text>
 
                             <View style={appStyles.titleRow}>
                                 <Text style={appStyles.eventTitle}>
-                                    {DateUtils.dateToString(item.startDateTime)}
+                                    {DateUtils.dateToString(item.start_date)}
                                 </Text>
                                 <Text style={appStyles.eventTitle}>
-                                    {DateUtils.dateToString(item.endDateTime)}
+                                    {DateUtils.dateToString(item.end_date)}
                                 </Text>
                             </View>
                         </Pressable>
@@ -282,7 +321,7 @@ const CalendarScreen = ({ navigation }: CalendarScreenProps) => {
                                     color="#275640"
                                 />
                                 <Text style={appStyles.eventActionText}>
-                                    {item.participants} RSVPed
+                                    {testInvitations.filter((invitation) => invitation.event_id === item.event_id && invitation.organizer_id === item.organizer_id && invitation.rsvp_status === 2).length} RSVPed
                                 </Text>
                             </Pressable>
 

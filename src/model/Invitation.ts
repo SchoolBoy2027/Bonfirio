@@ -36,7 +36,8 @@ export const InvitationModel =
               type: "text",
               label: "Invitation ID",
               required: false,
-              editable: false
+              editable: false,
+              hidden: true
        },
 
        organizer_id:
@@ -49,7 +50,7 @@ export const InvitationModel =
 
        event_id:
        {
-              type: "text",
+              type: "select",
               label: "Event ID",
               required: true,
               editable: false
@@ -57,7 +58,7 @@ export const InvitationModel =
 
        user_id:
        {
-              type: "text",
+              type: "select",
               label: "Invited User",
               required: false,
               editable: false

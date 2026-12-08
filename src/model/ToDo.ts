@@ -33,7 +33,8 @@ export const ToDoModel =
         type: "text",
         label: "ToDo ID",
         required: false,
-        editable: false
+        editable: false,
+        hidden: true
     },
 
     organizer_id:
@@ -41,7 +42,8 @@ export const ToDoModel =
         type: "text",
         label: "Organizer ID",
         required: true,
-        editable: false
+        editable: false,
+        hidden: true
     },
 
     event_id:
@@ -49,7 +51,8 @@ export const ToDoModel =
         type: "text",
         label: "Event ID",
         required: true,
-        editable: false
+        editable: false,
+        hidden: true
     },
 
     user_id:
@@ -57,13 +60,14 @@ export const ToDoModel =
         type: "text",
         label: "Assigned To",
         required: false,
-        editable: true
+        editable: true,
+        hidden: true
     },
 
     user_name:
     {
         type: "text",
-        label: "Assigned User Name",
+        label: "Lucky Person",
         required: false,
         editable: false
     },
@@ -79,7 +83,7 @@ export const ToDoModel =
     description:
     {
         type: "text",
-        label: "ToDo Description",
+        label: "Description",
         required: true,
         editable: true,
         maxLength: 255
@@ -88,7 +92,7 @@ export const ToDoModel =
     dueDate:
     {
         type: "datetime",
-        label: "Due By",
+        label: "Do On",
         required: false,
         editable: true
     },
@@ -99,7 +103,9 @@ export const ToDoModel =
         label: "Completed?",
         required: false,
         editable: true,
-        defaultValue: false
+        defaultValue: false,
+        
+        hidden: true
     }
 };
 

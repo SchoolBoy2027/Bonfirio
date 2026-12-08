@@ -1,4 +1,3 @@
-
 /**
  * File: LocationScreen.tsx
  * Project: BonFirio
@@ -7,7 +6,7 @@
  * Displays the selected event's location on a map.
  *
  * Database:
- * EventsAPI -> DBWrapper -> Supabase
+ * LocationsAPI -> DBWrapper -> Firebase
  */
 
 import { useEffect, useState } from "react";
@@ -23,8 +22,8 @@ import appStyles from "@/constants/appStyles";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../navigation/AppNavigator";
 
-import { testLocations } from "@/data/testData";
-import { LocationRecord } from "@/model/dbSchema";
+import { testEvents } from "@/data/testData";
+import { EventRecord } from "@/model/dbSchema";
 
 
 
@@ -32,21 +31,21 @@ type LocationScreenProps =
     NativeStackScreenProps<RootStackParamList, "LocationScreen">;
 
 // Set to false when connecting to the database.
-const useTestData: boolean = true;
+const useTestData: boolean = false;
 
 const LocationScreen = ({ route }: LocationScreenProps) => {
 
     const { event_id, event_name } = route.params;
 
     const [location, setLocation] =
-        useState<LocationRecord | null>(null);
+        useState<EventRecord | null>(null);
 
     useEffect(() => {
         const loadLocation = async () => {
-            let locationData: LocationRecord | null = null;
+            let locationData: EventRecord | null = null;
 
             if (useTestData) {
-                const foundLocation = testLocations.find((event) => {
+                const foundLocation = testEvents.find((event) => {
                     return event.event_id === event_id;
                 });
 
@@ -54,9 +53,9 @@ const LocationScreen = ({ route }: LocationScreenProps) => {
                     locationData = foundLocation;
                 }
             } else {
-                // Database integration will use EventsAPI.
+                // Database integration will use LocationsAPI.
                 // locationData =
-                //     await EventsAPI.getEventLocation(event_id);
+                //     await LocationsAPI.getLocation(event_id);
             }
 
             setLocation(locationData);
@@ -73,18 +72,20 @@ const LocationScreen = ({ route }: LocationScreenProps) => {
     return (
         <View style={appStyles.container}>
 
-            {location ? (
+            {location &&
+                location.latitude !== null &&
+                location.longitude !== null ? (
                 <>
                     <Text style={appStyles.eventTitle}>
-                        {location.eventStr}
+                        {location.title}
                     </Text>
 
                     <Text style={appStyles.locationText}>
-                        {location.locationName}
+                        {location.location_name}
                     </Text>
 
                     <Text style={appStyles.locationText}>
-                        {location.locationAddress}
+                        {location.address}
                     </Text>
 
                     <Text style={appStyles.locationText}>
@@ -111,9 +112,9 @@ const LocationScreen = ({ route }: LocationScreenProps) => {
                                     latitude: location.latitude,
                                     longitude: location.longitude
                                 }}
-                                title={location.eventStr}
+                                title={location.title}
                                 description={
-                                    `${location.locationName}\n` +
+                                    `${location.location_name}\n` +
                                     `Distance: ${distance} miles\n` +
                                     `Travel Time: ${travelTime} minutes\n` +
                                     `ETA: ${arrivalTime}`
@@ -124,7 +125,7 @@ const LocationScreen = ({ route }: LocationScreenProps) => {
                 </>
             ) : (
                 <Text style={appStyles.emptyText}>
-                    No location found for this event.
+                    Location has not been provided for this event.
                 </Text>
             )}
 
