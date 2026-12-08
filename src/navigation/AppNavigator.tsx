@@ -37,7 +37,7 @@ import CalendarScreen from "../screens/CalendarScreen";
 import EventsScreen from "../screens/EventsScreen";
 import ExpensesScreen from "../screens/ExpensesScreen";
 import ChoresScreen from "../screens/ChoresScreen";
-import ParticipantsScreen from "../screens/ParticipantsScreen";
+import InvitationsScreen from "../screens/InvitationsScreen";
 import LocationScreen from "../screens/LocationScreen";
 import ToDoScreen from "../screens/ToDoScreen";
 
@@ -47,7 +47,7 @@ export type RootStackParamList = {
     EventsScreen: { user_id: string }
     ExpensesScreen: { event_id: string, event_name: string };
     ChoresScreen: { event_id: string, event_name: string };
-    ParticipantsScreen: { event_id: string, event_name: string };
+    InvitationsScreen: { event_id: string, event_name: string };
     LocationScreen: { event_id: string, event_name: string };
     ToDoScreen: { event_id: string, event_name: string };
     
@@ -59,8 +59,8 @@ export type CalendarScreenProps =
 export type ExpensesScreenProps =
     NativeStackScreenProps<RootStackParamList, "ExpensesScreen">;
 
-export type ParticipantsScreenProps =
-    NativeStackScreenProps<RootStackParamList, "ParticipantsScreen">;
+export type InvitationsScreenProps =
+    NativeStackScreenProps<RootStackParamList, "InvitationsScreen">;
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -123,9 +123,9 @@ const AppNavigator = () => {
                 />
 
                 <Stack.Screen
-                    name="ParticipantsScreen"
-                    component={ParticipantsScreen}
-                    options={{ title: "Participants" }}
+                    name="InvitationsScreen"
+                    component={InvitationsScreen}
+                    options={{ title: "Invitations" }}
                 />
                 <Stack.Screen
                     name="LocationScreen"
