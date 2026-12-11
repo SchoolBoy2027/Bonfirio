@@ -11,13 +11,18 @@
  * - Uses EventFormBuilder for rendering and validation.
  * - Handles submission and deletion through parent callbacks.
  * - Uses DateUtils for date formatting.
+ * - Uses MapPicker for selecting event coordinates.
  */
 
-import { Pressable, Text, View } from "react-native";
+import { useState } from "react";
+import { Alert, Pressable, Text, View } from "react-native";
+
 import DateUtils from "../../lib/DateUtils";
+import MapWrapper, { type Coordinates } from "../../lib/MapWrapper";
+import MapPicker from "../../lib/MapPicker";
+
 import EventFormBuilder from "./EventFormBuilder";
 import type { EventRecord } from "@/model/dbSchema";
-
 
 /**
  * EventFormProps
@@ -41,9 +46,6 @@ interface EventFormProps
  * Provides a form for creating, updating, and deleting
  * event records.
  *
- * Initializes form values using an existing event
- * or default values for a new event.
- *
  * @param props Event form properties.
  * @returns React Native event form component.
  */
@@ -54,6 +56,31 @@ const EventForm = ({
     onDelete
 }: EventFormProps) =>
 {
+    const [showMap, setShowMap] = useState<boolean>(false);
+
+    const [coordinates, setCoordinates] =
+        useState<Coordinates | null>(() =>
+        {
+            let result: Coordinates | null = null;
+
+            if (
+                event &&
+                event.latitude != null &&
+                event.longitude != null
+            )
+            {
+                result = {
+                    latitude: event.latitude,
+                    longitude: event.longitude
+                };
+            }
+
+            return result;
+        });
+
+    const [mapCoordinates, setMapCoordinates] =
+        useState<Coordinates | null>(null);
+
     const initialValues: Record<string, string> =
     {
         organizer_id: organizer_id,
@@ -97,7 +124,58 @@ const EventForm = ({
     }
 
     /**
-     * Submit event form values.
+     * Opens the map using existing event coordinates
+     * or the user's current GPS location.
+     */
+    const handleOpenMap = async (): Promise<void> =>
+    {
+        try
+        {
+            let initialCoordinates = coordinates;
+
+            if (!initialCoordinates)
+            {
+                initialCoordinates =
+                    await MapWrapper.getCurrentLocation();
+            }
+
+            setMapCoordinates(initialCoordinates);
+            setShowMap(true);
+        }
+        catch (error)
+        {
+            console.error("Map location error:", error);
+
+            Alert.alert(
+                "Location Error",
+                "Unable to retrieve your current location."
+            );
+        }
+    };
+
+    /**
+     * Stores the confirmed coordinates.
+     *
+     * @param selectedCoordinates Selected map coordinates.
+     */
+    const handleLocationSelect = (
+        selectedCoordinates: Coordinates
+    ): void =>
+    {
+        setCoordinates(selectedCoordinates);
+        setShowMap(false);
+    };
+
+    /**
+     * Closes the map without changing selected coordinates.
+     */
+    const handleMapCancel = (): void =>
+    {
+        setShowMap(false);
+    };
+
+    /**
+     * Submit event form values, including selected coordinates.
      *
      * @param values Validated form values.
      */
@@ -105,7 +183,18 @@ const EventForm = ({
     {
         if (onSubmit)
         {
-            onSubmit(values);
+            const eventValues = { ...values };
+
+            if (coordinates)
+            {
+                eventValues.latitude =
+                    String(coordinates.latitude);
+
+                eventValues.longitude =
+                    String(coordinates.longitude);
+            }
+
+            onSubmit(eventValues);
         }
     };
 
@@ -122,6 +211,36 @@ const EventForm = ({
 
     return (
         <View>
+
+            <Pressable
+                onPress={handleOpenMap}
+                style={{
+                    backgroundColor: "#275640",
+                    padding: 12,
+                    margin: 10,
+                    borderRadius: 5,
+                    alignItems: "center"
+                }}
+            >
+                <Text style={{ color: "white", fontSize: 16 }}>
+                    Select Location
+                </Text>
+            </Pressable>
+
+            {coordinates && (
+                <Text
+                    style={{
+                        color: "#275640",
+                        textAlign: "center",
+                        marginBottom: 10
+                    }}
+                >
+                    Latitude: {coordinates.latitude.toFixed(6)}
+                    {"\n"}
+                    Longitude: {coordinates.longitude.toFixed(6)}
+                </Text>
+            )}
+
             <EventFormBuilder
                 initialValues={initialValues}
                 submitButtonText={submitButtonText}
@@ -144,7 +263,15 @@ const EventForm = ({
                     </Text>
                 </Pressable>
             )}
-  
+
+            {showMap && mapCoordinates && (
+                <MapPicker
+                    initialCoordinates={mapCoordinates}
+                    onSelect={handleLocationSelect}
+                    onCancel={handleMapCancel}
+                />
+            )}
+
         </View>
     );
 };

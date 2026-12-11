@@ -4,6 +4,8 @@
  *
  * Description:
  * Displays the selected event's location on a map.
+ * Retrieves the user's current GPS coordinates and
+ * calculates estimated distance and travel times.
  *
  * Database:
  * LocationsAPI -> DBWrapper -> Firebase
@@ -22,49 +24,159 @@ import appStyles from "@/constants/appStyles";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../navigation/AppNavigator";
 
-import { testEvents } from "@/data/testData";
-import { EventRecord } from "@/model/dbSchema";
-import LocationsAPI, { type LocationWithOrganizer } from "../API/LocationAPI";
+import LocationsAPI, {
+    type LocationWithOrganizer
+} from "../API/LocationAPI";
 
+import MapWrapper, {
+    type TravelEstimate
+} from "../components/lib/MapWrapper";
 
+import DateUtils from "../components/lib/DateUtils";
 
 type LocationScreenProps =
     NativeStackScreenProps<RootStackParamList, "LocationScreen">;
 
-// Set to false when connecting to the database.
-const useTestData: boolean = false;
-
-const LocationScreen = ({ route }: LocationScreenProps) => {
-
-    const { event_id, event_name } = route.params;
+const LocationScreen = ({ route }: LocationScreenProps) =>
+{
+    const { event_id } = route.params;
 
     const [location, setLocation] =
         useState<LocationWithOrganizer | null>(null);
 
-    useEffect(() => {
-        const loadLocation = async () => {
-           let locationData: LocationWithOrganizer | null = null;
+    const [estimate, setEstimate] =
+        useState<TravelEstimate | null>(null);
 
-            locationData =
-                await LocationsAPI.getLocation(event_id);
+    const [arrivalTime, setArrivalTime] =
+        useState<string>("");
 
-            setLocation(locationData);
+    const [locationMessage, setLocationMessage] =
+        useState<string>("Retrieving location...");
+
+    /**
+     * Retrieves the event location and calculates
+     * travel estimates using the device GPS.
+     */
+    useEffect(() =>
+    {
+        const loadLocation = async () =>
+        {
+            setLocation(null);
+            setEstimate(null);
+            setArrivalTime("");
+            setLocationMessage("Retrieving location...");
+
+            try
+            {
+                const locationData =
+                    await LocationsAPI.getLocation(event_id);
+
+                setLocation(locationData);
+
+                if (
+                    locationData &&
+                    locationData.latitude != null &&
+                    locationData.longitude != null
+                )
+                {
+                    setLocationMessage(
+                        "Retrieving GPS coordinates..."
+                    );
+
+                    const origin =
+                        await MapWrapper.getCurrentLocation();
+
+                    const destination = {
+                        latitude: locationData.latitude,
+                        longitude: locationData.longitude
+                    };
+
+                    const travelEstimate =
+                        MapWrapper.calculateTravelEstimate(
+                            origin,
+                            destination
+                        );
+
+                    setEstimate(travelEstimate);
+
+                    const currentTime =
+                        DateUtils.currentTimestamp();
+
+                    const bestArrival =
+                        DateUtils.timestampToDate(
+                            currentTime +
+                            travelEstimate.bestCaseMinutes * 60000
+                        );
+
+                    const worstArrival =
+                        DateUtils.timestampToDate(
+                            currentTime +
+                            travelEstimate.worstCaseMinutes * 60000
+                        );
+
+                    const timeOptions: Intl.DateTimeFormatOptions = {
+                        hour: "numeric",
+                        minute: "2-digit",
+                        hour12: true
+                    };
+
+                    const bestTime =
+                        bestArrival.toLocaleTimeString(
+                            "en-US",
+                            timeOptions
+                        );
+
+                    const worstTime =
+                        worstArrival.toLocaleTimeString(
+                            "en-US",
+                            timeOptions
+                        );
+
+                    setArrivalTime(
+                        `${bestTime} - ${worstTime}`
+                    );
+
+                    setLocationMessage("");
+                }
+                else
+                {
+                    setLocationMessage(
+                        "Location has not been provided for this event."
+                    );
+                }
+            }
+            catch (error)
+            {
+                console.error("Location error:", error);
+
+                setLocationMessage(
+                    "Unable to retrieve location or travel estimates."
+                );
+            }
         };
 
         loadLocation();
+
     }, [event_id]);
 
-    const distance: number = 12.5;
-    const travelTime: number = 22;
-    const arrivalTime: string = "11:21 PM";
+    let travelInformation: string = locationMessage;
 
+    if (estimate)
+    {
+        travelInformation =
+            `As the crow flies: ${estimate.distanceMiles.toFixed(1)} miles\n` +
+            `Best Case: ${Math.round(estimate.bestCaseMinutes)} minutes\n` +
+            `Worst Case: ${Math.round(estimate.worstCaseMinutes)} minutes\n` +
+            `Estimated ETA: ${arrivalTime}\n` +
+            `Estimates only - actual travel times may vary.`;
+    }
 
     return (
         <View style={appStyles.container}>
 
             {location &&
-                location.latitude !== null &&
-                location.longitude !== null ? (
+                location.latitude != null &&
+                location.longitude != null ? (
                 <>
                     <Text style={appStyles.eventTitle}>
                         {location.title}
@@ -79,17 +191,14 @@ const LocationScreen = ({ route }: LocationScreenProps) => {
                     </Text>
 
                     <Text style={appStyles.locationText}>
-                        {
-                            `Distance: ${distance} miles\n` +
-                            `Travel Time: ${travelTime} minutes\n` +
-                            `ETA: ${arrivalTime}`
-                        }
+                        {travelInformation}
                     </Text>
-
 
                     <View style={appStyles.mapContainer}>
                         <MapView
                             style={appStyles.map}
+                            showsUserLocation={true}
+                            showsMyLocationButton={true}
                             initialRegion={{
                                 latitude: location.latitude,
                                 longitude: location.longitude,
@@ -105,9 +214,7 @@ const LocationScreen = ({ route }: LocationScreenProps) => {
                                 title={location.title}
                                 description={
                                     `${location.location_name}\n` +
-                                    `Distance: ${distance} miles\n` +
-                                    `Travel Time: ${travelTime} minutes\n` +
-                                    `ETA: ${arrivalTime}`
+                                    travelInformation
                                 }
                             />
                         </MapView>
@@ -115,7 +222,7 @@ const LocationScreen = ({ route }: LocationScreenProps) => {
                 </>
             ) : (
                 <Text style={appStyles.emptyText}>
-                    Location has not been provided for this event.
+                    {locationMessage}
                 </Text>
             )}
 

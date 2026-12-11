@@ -327,7 +327,12 @@ const appStyles = StyleSheet.create({
         fontSize: 14,
         fontWeight: "bold"
     },
-
+    locationText: {
+        fontSize: 16,
+        color: "#000000",
+        paddingHorizontal: 10,
+        paddingVertical: 5
+    },
 
         splashContainer: {
         flex: 1,
