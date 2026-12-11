@@ -1,639 +1,252 @@
+# BonFirio
 
-// Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
+**Good friends. Great events. Less planning chaos.**
 
-// Your web app's Firebase configuration
-const firebaseConfig = {
-  apiKey: "AIzaSyASgN_7htWftnnsKao8TrYts1bvG330mFc",
-  authDomain: "bonfirio-31869.firebaseapp.com",
-  projectId: "bonfirio-31869",
-  storageBucket: "bonfirio-31869.firebasestorage.app",
-  messagingSenderId: "182261264416",
-  appId: "1:182261264416:web:d97df430235bd4aab74c45"
-};
+BonFirio is a mobile event planning application designed to help friends organize camping trips, gatherings, and other social events. It brings event scheduling, invitations, shared expenses, chores, ToDos, and location information together in one application.
 
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
+Developed as a final mobile application development course project, BonFirio emphasizes reusable software components, separation of responsibilities, and maintainable application architecture.
 
+## Application Features
 
+| Feature | Description |
+| --- | --- |
+| Login | Select an existing user to enter the demonstration application. |
+| Main dashboard | Card-based navigation to application features. |
+| Calendar | View scheduled events and access event creation and editing. |
+| Events | Create, view, update, and delete events, including dates and location information. |
+| My Friends | Manage friend records and import contact information from the device. |
+| Expenses | Track event expenses, assigned payers, payment status, and outstanding expenses. |
+| Chores | Assign event responsibilities and track completion. |
+| ToDos | Manage tasks, assignments, due dates, and completion status. |
+| Invitations | Create invitations and manage RSVP responses. |
+| Maps and GPS | Select event coordinates on an interactive map and display the saved destination. |
+| Travel estimates | Calculate distance as the crow flies, estimated travel duration, and arrival time range. |
+| Notifications | Display a personalized local welcome notification after login. |
 
-# Bonfirio
+## Technology Stack
 
-Bonfirio is an event planning mobile app built with **Expo**, **React Native**, and **TypeScript**. 
-It provides calendar and navigation functions with coupling related todo lists, expense tracking and chore lists.
-ToDo items are preparation items and must be due to day of or prior to the event, ie make reservations, pack suitcase, etc...
-Chore items are tasks that must be done during the event.  ie take out trash each morning, cook breakfest on saturday.  
+- Expo and React Native
+- TypeScript
+- React Navigation
+- Firebase Cloud Firestore
+- Expo Contacts
+- Expo Notifications
+- Expo Location
+- React Native Maps
 
-## Features
+## Application Architecture
 
-- Add, view, edit, and delete events,expenses, chores, todo items .
-- Show CRUD confirmation messages that disappear after 30 seconds.
-- Use reusable form, validation, date, and card components.
-- Respect the Android status-bar safe area.
+BonFirio separates presentation, application-specific data access, and database operations. Screens use reusable components and feature APIs rather than directly accessing Firebase.
 
-## Run the app
+flowchart TD
+    A[React Native Screens] --> B[Feature Components]
+    B --> C[Reusable Presentation Libraries]
+    A --> D[Feature APIs]
+    B --> D
+    D --> E[DBWrapFirebase]
+    E --> F[Firebase Cloud Firestore]
+    A --> G[Device Service Wrappers]
+    B --> G
+    G --> H[GPS, Contacts, Notifications]
 
-Install dependencies and start Expo from the project directory:
+### Project Organization
 
-## bash
+The following is a simplified view of the principal application directories, not an exhaustive file listing.
+
+BonFirio/
+├── assets/
+├── src/
+│   ├── API/
+│   ├── components/
+│   │   ├── lib/
+│   │   └── Feature folders/
+│   │       ├── Manage/
+│   │       └── Output/
+│   ├── constants/
+│   ├── model/
+│   ├── navigation/
+│   └── screens/
+├── app.json
+├── package.json
+└── README.md
+
+## Reusable Libraries
+
+A primary design objective is to develop application-independent libraries that can be reused in future projects.
+
+| Library | Responsibility |
+| --- | --- |
+| `FormBuilder.tsx` | Generates forms from input metadata, including database-backed selection controls. |
+| `FormValidator.ts` | Validates form values according to input definitions. |
+| `CardDeck.tsx` | Provides reusable card-based grid and list presentation. |
+| `DateUtils.ts` | Centralizes date conversion, formatting, and timestamp operations. |
+| `StateMachine.ts` | Resolves Mine, Event, and Organizer application contexts. |
+| `DBWrapFirebase.ts` | Encapsulates Firestore database operations. |
+| `DBWrapConfigFirebase.ts` | Provides Firebase connection configuration. |
+| `ContactsWrapper.ts` | Encapsulates device contact access and contact selection. |
+| `NotificationWrapper.ts` | Encapsulates notification permissions and notification operations. |
+| `MapWrapper.ts` | Retrieves GPS coordinates and calculates geographic distance and estimated travel times. |
+| `MapPicker.tsx` | Provides interactive map-based coordinate selection and confirmation. |
+
+### Metadata-Driven Forms
+
+Form definitions describe input names, labels, types, validation requirements, visibility, and selection options. FormBuilder interprets these definitions to generate the user interface. FormValidator performs validation without depending on BonFirio-specific record types.
+
+Hidden fields retain their values for submission. Database-backed selection controls display readable labels while returning record identifiers.
+
+### Database Abstraction
+
+`DBWrapFirebase` provides common database operations, including selection, insertion, updating, deletion, lookup options, and application-side relationship resolution. Feature APIs encapsulate application-specific queries and record operations.
+
+The shared record interfaces in `dbSchema.ts` establish common data contracts. The database abstraction reduces the amount of presentation-layer code affected by a future database migration.
+
+## Feature APIs
+
+| API | Responsibility |
+| --- | --- |
+| `UsersAPI` | Friend and user records, including selection options. |
+| `EventsAPI` | Event management and user-specific event retrieval. |
+| `EventTypesAPI` | Event type lookup and management. |
+| `ExpenseAPI` | Expense records, assignments, and payment information. |
+| `ChoresAPI` | Event chores and user assignments. |
+| `ToDoAPI` | Task records and completion tracking. |
+| `InvitationAPI` | Invitations, participants, and RSVP status. |
+| `LocationAPI` | Event location retrieval and management. |
+| `NotificationAPI` | Builds the personalized login notification using application data. |
+
+## Database
+
+Firebase Cloud Firestore provides persistent cloud storage. The principal collections are:
+
+| Collection | Purpose |
+| --- | --- |
+| `users` | User and friend information. |
+| `events` | Event details, organizer, dates, address, and coordinates. |
+| `event_type` | Event classification and lookup information. |
+| `expenses` | Event expenses, assigned payer, and payment status. |
+| `chores` | Event responsibilities and completion status. |
+| `todos` | Tasks, assignments, due dates, and completion status. |
+| `invitations` | Event invitations and RSVP responses. |
+
+Event and user identifiers establish relationships between records. Firestore timestamps are converted to JavaScript Date values by the database wrapper. Composite indexes may be required for queries combining filters and ordering.
+
+The initial demonstration dataset was uploaded to Firestore during development. The normal application workflow uses persistent database records rather than local test arrays.
+
+## Application Context
+
+The StateMachine library provides three application contexts:
+
+- **Mine:** User-specific records across relevant events.
+- **Event:** Records associated with a selected event.
+- **Organizer:** Event context for the organizer.
+
+These contexts support feature-specific filtering and interface behavior. They are application-level controls, not a substitute for database security or server-side authorization.
+
+## Maps, GPS, and Travel Estimates
+
+BonFirio uses an interactive map to display an event destination and to select geographic coordinates when creating or editing an event.
+
+### Selecting an Event Location
+
+1. Open the event form and select **Select Location**.
+2. Tap the desired location on the map.
+3. Confirm the selected coordinates.
+4. Save the event to persist latitude and longitude in Firestore.
+
+The picker returns coordinates to EventForm without resetting other form entries. Location name and street address are entered separately.
+
+### Distance and Estimated Arrival
+
+MapWrapper obtains the device's current location using Expo Location and calculates geographic distance using the Haversine formula.
+
+The distance is displayed as **As the crow flies**. Travel estimates use the following calculations:
+
+```text
+Best-case minutes  = (distance in miles / 50 MPH) × 60
+Worst-case minutes = best-case minutes × 1.5
+Estimated arrival  = current time + estimated travel duration
+```
+
+The application displays the estimated arrival time range. These are heuristic estimates, not actual driving distances, traffic-aware predictions, or guaranteed upper and lower travel-time bounds. Road routing and turn-by-turn navigation are future enhancements.
+
+## Notifications
+
+After a successful login, BonFirio generates a personalized local welcome notification. The message can include:
+
+- The user's nickname and welcome greeting.
+- A countdown to the next upcoming event.
+- Outstanding ToDos due within seven days or overdue.
+- Total unpaid expenses assigned to the user.
+- Invitations awaiting an RSVP.
+
+Categories with no outstanding items are omitted. The notification is generated locally; remote push delivery and background scheduling are outside the current demonstration scope.
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js and npm
+- Android emulator or compatible physical mobile device
+- Expo Go for compatible development testing
+- Access to the configured Firebase project
+
+### Install and Run
+
+From the project root:
+
+bash
 npm install
 npx expo start
- 
-Press **a** in the Expo terminal to launch on an Android emulator. Alternatively:
 
-## bash
-npx expo start --android
+For a clean Metro restart:
 
+bash
+npx expo start --clear
 
-# Project structure
+Open the project on a compatible device or press `a` to launch the Android emulator.
 
-BonFirio
-│
-└── Organizer
-    │
-    └── Create Event
-        │
-        └── Send Invites
-            │
-            └── Calendar
-                │
-                └── Event
-                    │
-                    ├── Expenses
-                    │   ├── Add / Edit Expense
-                    │   ├── Assign Expense
-                    │   └── Shared / Split Expenses
-                    │       └── My Expenses
-                    │
-                    ├── To Bring
-                    │   ├── Add / Edit Item
-                    │   └── Assign Item to Participant
-                    │       └── My Items
-                    │
-                    ├── Chore Assignments
-                    │   ├── Event To-Do List
-                    │   ├── Assign Chore
-                    │   ├── Mark Complete
-                    │   └── My Chores
-                    │
-                    └── Directions
-                        ├── Event Location
-                        └── Map / Navigation
+Firebase configuration must point to an accessible Firestore project with the expected collections and indexes. Do not commit private service-account credentials. Device permissions must be granted for location, contacts, and notifications as applicable.
 
+### Android Emulator GPS Testing
 
+The Android emulator's simulated location can be configured using its extended controls or ADB. The following Windows batch file sets the location to approximately Norman, Oklahoma:
 
-> Verify actual filenames and extensions against your repository. An earlier version of the code used the spelling DateUtlils in an import.
+bat
+@echo off
+cd /d "%LOCALAPPDATA%\Android\Sdk\platform-tools"
+adb emu geo fix -97.4395 35.2226
+pause
 
- 
-### ExpenseFormBuilder, ExpenseList, and ExpenseItem
+ADB expects longitude before latitude. Reopen the location screen after changing the simulated coordinates to recalculate travel estimates.
 
-ExpenseFormBuilder supplies expense-specific field definitions to the generic form library. ExpenseList renders expense records as cards, while ExpenseItem presents one expense and its actions.
+### Standalone Android Installation
 
-## Reusable component library
+A previously built standalone APK can be installed on an authorized Android device using ADB:
 
-      The components in src/components/lib are designed to be **domain-neutral** and reusable in other projects.
+bat
+adb devices
+adb install -r BonFirio.apk
 
-      ### FormBuilder.tsx
 
-      A schema-driven React Native form component. It renders inputs, stores values, displays validation errors, and invokes onSubmit when validation succeeds.
+Substitute the actual APK filename. Enable USB debugging and authorize the connected computer. Standalone map builds may require additional native map-provider configuration and API credentials. A development APK may still require Metro.
 
-      **Field definitions:**
+## Current Scope and Future Development
 
-### FormBuilder
-      export type SelectOption = {
-         label: string;
-         value: string;
-      };
+BonFirio is a functional course demonstration rather than a production-ready public service. Future development includes:
 
-      export type FormInput = {
-         name: string;
-         label: string;
-         type: "text" | "multiline" | "date" | "select"
-            | "currency" | "integer" | "number";
-         required?: boolean;
-         options?: SelectOption[];
-      };
-      
-      **Example usage inside a React component:**
+- Production authentication, authorization, and restrictive Firestore security rules.
+- Improved invitation selection, duplicate prevention, and dependent form fields.
+- Consistent read-only support across all FormBuilder input types.
+- Actual driving routes, road distances, and traffic-aware arrival estimates.
+- Location search and address resolution.
+- Database query optimization and reduced redundant reads.
+- A React web application using reusable components from YogiTrack.
+- A shared Node.js/Express backend for mobile and web clients, with a MongoDB database wrapper.
 
-##### Example
-      import FormBuilder, { type FormInput } from "@/components/lib/FormBuilder";
+## Design Philosophy
 
-      const inputs: FormInput[] = [
-         { name: "title", label: "Title", type: "text", required: true },
-         { name: "quantity", label: "Quantity", type: "integer", required: true },
-         {
-            name: "category",
-            label: "Category",
-            type: "select",
-            options: [
-                  { label: "Standard", value: "standard" },
-                  { label: "Premium", value: "premium" }
-            ]
-         }
-      ];
+BonFirio is designed around reusable, metadata-driven components and clearly defined application interfaces. Presentation components, feature APIs, database wrappers, and device service wrappers each have distinct responsibilities.
 
-      const handleSubmit = (values: Record<string, string>): void => {
-         console.log(values);
-         return;
-      };
+The objective is not simply to complete an application, but to establish reusable infrastructure that reduces the effort required to develop subsequent applications.
 
-      // In the component's JSX:
-      <FormBuilder
-         inputs={inputs}
-         initialValues={{ title: "", quantity: "1", category: "standard" }}
-         submitButtonText="Save"
-         onSubmit={handleSubmit}
-      />
-      
->All form values are strings to prevent nuisance errors; the consuming application converts appropriate values where needed.
-
-### FormValidator
-
-      Validates an array of FormInput definitions against a record of string values. Supports required-field checks and type-specific validation for text, multiline text, currency, integer, number, date, and select fields.
-
-      **Public API:** validate(inputs, values): boolean and Errors: Record<string, string>.
-#### Example
-      import FormValidator from "@/components/lib/FormValidator";
-      import type { FormInput } from "@/components/lib/FormBuilder";
-
-      const inputs: FormInput[] = [
-         { name: "count", label: "Count", type: "integer", required: true }
-      ];
-
-      const validator = new FormValidator();
-      const isValid = validator.validate(inputs, { count: "12" });
-
-      if (!isValid) {
-         console.log(validator.Errors);
-      }
-      
->Client-side validation does **not** replace backend validation or safe database queries.
-
-### DateUtils.ts
-
-      A centralized wrapper for JavaScript date operations. **All date creation, conversion, formatting, comparison, filtering, and timestamp generation must be performed through DateUtils**, not directly inside application components.
-
-      | Method | Purpose |
-      |---|---|
-      | currentDate() | Current local date as YYYY-MM-DD |
-      | stringToDate(value) | Parse and validate YYYY-MM-DD; return Date or null |
-      | dateToString(date) | Format a Date object as YYYY-MM-DD |
-      | currentTimestamp() | Current timestamp in milliseconds |
-
-#### Example
-      import DateUtils from "@/components/lib/DateUtils";
-
-      const today = DateUtils.currentDate();
-      const parsedDate = DateUtils.stringToDate("2026-11-15");
-      const timestamp = DateUtils.currentTimestamp();
-      
-      If a new date operation is needed, add a reusable method to DateUtils and call it from the component. A timestamp alone does not guarantee a unique identifier for persistent records.
-
-### CardDeck.tsx
-
-      A reusable card presentation component with **grid** and **list** modes. Grid mode supports pagination; list mode supports scrolling. It accepts a cards collection, an optional listStyle flag, and an onCardPress handler.
-
-#### Example
-      <CardDeck
-         cards={cards}
-         listStyle={true}
-         onCardPress={handleCardPress}
-      />
-      
-      Ensure cards matches the CardItem type declared in your current CardDeck.tsx.
-
-## Application data flow
-
-HomeScreen (index.tsx)
-├── ExpenseDisplay
-│    └── ExpenseList
-│        └── ExpenseItem
-│            ├── CardDeck
-│            └── DateUtils
-├── ExpenseForm
-│    └── ExpenseFormBuilder
-│        └── FormBuilder
-│            ├── FormValidator
-│            └── DateUtils
-└── Data
-    ├──Expense.js    
-    └──testData.js
-
-1. The user selects **Add Expense** or an existing expense.
-2. ExpenseForm displays the appropriate initial values.
-3. FormBuilder validates and submits the values.
-4. HomeScreen creates or updates the expense and returns to ExpenseDisplay.
-5. A confirmation message appears for 60 seconds. Deletion follows the corresponding onDelete flow.
-
-## Development conventions
-
-- Prefer TypeScript (.ts / .tsx) for new code.
-- Use **exactly one return per function, at the very end**; no early returns.
-- Avoid unnecessary ternary operators and function chaining.
-- Explicitly declare class members public or private.
-- Keep reusable component documentation independent of expense-specific terminology.
-- Use DateUtils for **every** date-related operation.
-- Preserve existing styling, layout, and event handlers when making targeted changes.
-- Use descriptive JSDoc comments for reusable APIs.
-
-## Persistence
-
-The app currently initializes its expense list from test data and updates it in React state. Those in-memory changes are not automatically retained after restarting the app unless persistent storage is added.
-
----
-
-*This README reflects the architecture discussed during ETrack development. Confirm filenames, imports, and any subsequent code changes against the current repository before publishing.*
-
-
-
-
-# Welcome to your Expo app 👋
-
-This is an [Expo](https://expo.dev) project created with [create-expo-app](https://www.npmjs.com/package/create-expo-app).
-
-## Get started
-
-1. Install dependencies
-
-   ## bash
-   npm install
-    
-2. Start the app
-
-   ## bash
-   npx expo start
-    
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-## bash
-npm run reset-project
- 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
-
-### Other setup steps
-
-- To set up ESLint for linting, run npx expo lint, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
-# Bonfirio
-
-# Bonfirio
-# sql creation
-
-
-## ==========================================
-## BonFirio Database
-## PostgreSQL / Supabase
-## ==========================================
-
-## 1. USERS
-## User profile information
-## user_id references Supabase Auth
-
-CREATE TABLE users (
-    user_id UUID PRIMARY KEY
-        REFERENCES auth.users(id),
-    first_name VARCHAR(100) NOT NULL,
-    last_name VARCHAR(100) NOT NULL,
-    email VARCHAR(255) NOT NULL UNIQUE
-);
-
-
-## 2. EVENTS
-## Organizer creates an event
-## Calendar displays events by date
-
-CREATE TABLE events (
-    event_id BIGINT GENERATED ALWAYS AS IDENTITY
-        PRIMARY KEY,
-    organizer_id UUID NOT NULL
-        REFERENCES users(user_id),
-    title VARCHAR(200) NOT NULL,
-    description TEXT,
-    start_date TIMESTAMPTZ NOT NULL,
-    end_date TIMESTAMPTZ NOT NULL,
-    location_name VARCHAR(200),
-    address TEXT,
-    latitude DOUBLE PRECISION,
-    longitude DOUBLE PRECISION,
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-
-    CHECK (end_date >= start_date)
-);
-
-
-## 3. INVITATIONS
-## Invitations sent by the organizer
-
-CREATE TABLE invitations (
-    invitation_id BIGINT GENERATED ALWAYS AS IDENTITY
-        PRIMARY KEY,
-    event_id BIGINT NOT NULL
-        REFERENCES events(event_id),
-    invited_by UUID NOT NULL
-        REFERENCES users(user_id),
-    invitee_email VARCHAR(255) NOT NULL,
-    invitee_id UUID
-        REFERENCES users(user_id),
-    status VARCHAR(20) DEFAULT 'Pending',
-    sent_date TIMESTAMPTZ DEFAULT NOW(),
-
-    CHECK (
-        status IN ('Pending', 'Accepted', 'Declined')
-    )
-);
-
-
-## 4. EVENT PARTICIPANTS
-## Users attending each event
-
-CREATE TABLE event_participants (
-    participant_id BIGINT GENERATED ALWAYS AS IDENTITY
-        PRIMARY KEY,
-    event_id BIGINT NOT NULL
-        REFERENCES events(event_id),
-    user_id UUID NOT NULL
-        REFERENCES users(user_id),
-    role VARCHAR(20) DEFAULT 'Participant',
-    status VARCHAR(20) DEFAULT 'Active',
-
-    UNIQUE (event_id, user_id),
-
-    CHECK (
-        role IN ('Organizer', 'Participant')
-    ),
-
-    CHECK (
-        status IN ('Active', 'Removed')
-    )
-);
-
-
-## 5. EXPENSES
-## Event costs and who paid
-
-CREATE TABLE expenses (
-    expense_id BIGINT GENERATED ALWAYS AS IDENTITY
-        PRIMARY KEY,
-    event_id BIGINT NOT NULL
-        REFERENCES events(event_id),
-    description VARCHAR(255) NOT NULL,
-    amount NUMERIC(12,2) NOT NULL,
-    paid_by UUID NOT NULL
-        REFERENCES users(user_id),
-    split_type VARCHAR(20) DEFAULT 'Equal',
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-
-    CHECK (amount >= 0),
-
-    CHECK (
-        split_type IN ('Assigned', 'Equal', 'Custom')
-    )
-);
-
-
-## 6. EXPENSE ALLOCATIONS
-## Assigned / Shared / Split Expenses
-## Supports the My Expenses screen
-
-CREATE TABLE expense_allocations (
-    allocation_id BIGINT GENERATED ALWAYS AS IDENTITY
-        PRIMARY KEY,
-    expense_id BIGINT NOT NULL
-        REFERENCES expenses(expense_id),
-    user_id UUID NOT NULL
-        REFERENCES users(user_id),
-    amount NUMERIC(12,2) NOT NULL,
-    paid BOOLEAN DEFAULT FALSE,
-
-    UNIQUE (expense_id, user_id),
-
-    CHECK (amount >= 0)
-);
-
-
-## 7. ITEMS
-## To Bring and My Items
-
-CREATE TABLE items (
-    item_id BIGINT GENERATED ALWAYS AS IDENTITY
-        PRIMARY KEY,
-    event_id BIGINT NOT NULL
-        REFERENCES events(event_id),
-    description VARCHAR(255) NOT NULL,
-    quantity INTEGER DEFAULT 1,
-    assigned_to UUID
-        REFERENCES users(user_id),
-    completed BOOLEAN DEFAULT FALSE,
-
-    CHECK (quantity > 0)
-);
-
-
-## 8. CHORES
-## Chore Assignments and My Chores
-
-CREATE TABLE chores (
-    chore_id BIGINT GENERATED ALWAYS AS IDENTITY
-        PRIMARY KEY,
-    event_id BIGINT NOT NULL
-        REFERENCES events(event_id),
-    description VARCHAR(255) NOT NULL,
-    assigned_to UUID
-        REFERENCES users(user_id),
-    due_date TIMESTAMPTZ,
-    completed BOOLEAN DEFAULT FALSE
-);
-
-## ==========================================
-## BonFirio Database
-## PostgreSQL / Supabase
-## ==========================================
-
-## 1. USERS
-## User profile information
-## user_id references Supabase Auth
-
-CREATE TABLE users (
-    user_id UUID PRIMARY KEY
-        REFERENCES auth.users(id),
-    first_name VARCHAR(100) NOT NULL,
-    last_name VARCHAR(100) NOT NULL,
-    email VARCHAR(255) NOT NULL UNIQUE
-);
-
-
-## 2. EVENTS
-## Organizer creates an event
-## Calendar displays events by date
-
-CREATE TABLE events (
-    event_id BIGINT GENERATED ALWAYS AS IDENTITY
-        PRIMARY KEY,
-    organizer_id UUID NOT NULL
-        REFERENCES users(user_id),
-    title VARCHAR(200) NOT NULL,
-    description TEXT,
-    start_date TIMESTAMPTZ NOT NULL,
-    end_date TIMESTAMPTZ NOT NULL,
-    location_name VARCHAR(200),
-    address TEXT,
-    latitude DOUBLE PRECISION,
-    longitude DOUBLE PRECISION,
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-
-    CHECK (end_date >= start_date)
-);
-
-
-## 3. INVITATIONS
-## Invitations sent by the organizer
-
-CREATE TABLE invitations (
-    invitation_id BIGINT GENERATED ALWAYS AS IDENTITY
-        PRIMARY KEY,
-    event_id BIGINT NOT NULL
-        REFERENCES events(event_id),
-    invited_by UUID NOT NULL
-        REFERENCES users(user_id),
-    invitee_email VARCHAR(255) NOT NULL,
-    invitee_id UUID
-        REFERENCES users(user_id),
-    status VARCHAR(20) DEFAULT 'Pending',
-    sent_date TIMESTAMPTZ DEFAULT NOW(),
-
-    CHECK (
-        status IN ('Pending', 'Accepted', 'Declined')
-    )
-);
-
-
-## 4. EVENT PARTICIPANTS
-## Users attending each event
-
-CREATE TABLE event_participants (
-    participant_id BIGINT GENERATED ALWAYS AS IDENTITY
-        PRIMARY KEY,
-    event_id BIGINT NOT NULL
-        REFERENCES events(event_id),
-    user_id UUID NOT NULL
-        REFERENCES users(user_id),
-    role VARCHAR(20) DEFAULT 'Participant',
-    status VARCHAR(20) DEFAULT 'Active',
-
-    UNIQUE (event_id, user_id),
-
-    CHECK (
-        role IN ('Organizer', 'Participant')
-    ),
-
-    CHECK (
-        status IN ('Active', 'Removed')
-    )
-);
-
-
-## 5. EXPENSES
-## Event costs and who paid
-
-CREATE TABLE expenses (
-    expense_id BIGINT GENERATED ALWAYS AS IDENTITY
-        PRIMARY KEY,
-    event_id BIGINT NOT NULL
-        REFERENCES events(event_id),
-    description VARCHAR(255) NOT NULL,
-    amount NUMERIC(12,2) NOT NULL,
-    paid_by UUID NOT NULL
-        REFERENCES users(user_id),
-    split_type VARCHAR(20) DEFAULT 'Equal',
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-
-    CHECK (amount >= 0),
-
-    CHECK (
-        split_type IN ('Assigned', 'Equal', 'Custom')
-    )
-);
-
-
-## 6. EXPENSE ALLOCATIONS
-## Assigned / Shared / Split Expenses
-## Supports the My Expenses screen
-
-CREATE TABLE expense_allocations (
-    allocation_id BIGINT GENERATED ALWAYS AS IDENTITY
-        PRIMARY KEY,
-    expense_id BIGINT NOT NULL
-        REFERENCES expenses(expense_id),
-    user_id UUID NOT NULL
-        REFERENCES users(user_id),
-    amount NUMERIC(12,2) NOT NULL,
-    paid BOOLEAN DEFAULT FALSE,
-
-    UNIQUE (expense_id, user_id),
-
-    CHECK (amount >= 0)
-);
-
-
-## 7. ITEMS
-## To Bring and My Items
-
-CREATE TABLE items (
-    item_id BIGINT GENERATED ALWAYS AS IDENTITY
-        PRIMARY KEY,
-    event_id BIGINT NOT NULL
-        REFERENCES events(event_id),
-    description VARCHAR(255) NOT NULL,
-    quantity INTEGER DEFAULT 1,
-    assigned_to UUID
-        REFERENCES users(user_id),
-    completed BOOLEAN DEFAULT FALSE,
-
-    CHECK (quantity > 0)
-);
-
-
-## 8. CHORES
-## Chore Assignments and My Chores
-
-CREATE TABLE chores (
-    chore_id BIGINT GENERATED ALWAYS AS IDENTITY
-        PRIMARY KEY,
-    event_id BIGINT NOT NULL
-        REFERENCES events(event_id),
-    description VARCHAR(255) NOT NULL,
-    assigned_to UUID
-        REFERENCES users(user_id),
-    due_date TIMESTAMPTZ,
-    completed BOOLEAN DEFAULT FALSE
-);
-
+**Good architecture outlives its technology stack.**
