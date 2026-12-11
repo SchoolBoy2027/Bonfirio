@@ -23,17 +23,15 @@ import {
     Image,
     Pressable,
     Text,
-    View,   
-    ScrollView
+    View
 } from "react-native";
 
-import { Ionicons } from "@expo/vector-icons";
 import CardDeck from "@/components/lib/CardDeck";
 import appStyles from "@/constants/appStyles";
 
+import UploadTestData from "@/data/uploadTestData";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../navigation/AppNavigator";
-import UploadTestData from "@/data/uploadTestData";
 
 type MainScreenProps =
     NativeStackScreenProps<RootStackParamList, "MainScreen">;
@@ -45,15 +43,12 @@ type MainScreenProps =
  *
  * @returns Promise<void>
  */
-const handleUploadTestData = async (): Promise<void> =>
-{
-    try
-    {
+const handleUploadTestData = async (): Promise<void> => {
+    try {
         await UploadTestData.upload();
         console.log("Test data uploaded successfully.");
     }
-    catch (error)
-    {
+    catch (error) {
         console.error("Test data upload failed:", error);
     }
 };
@@ -68,8 +63,7 @@ const handleUploadTestData = async (): Promise<void> =>
  * @param route - Route containing the current user_id.
  * @returns React Native dashboard component.
  */
-const MainScreen = ({ navigation, route }: MainScreenProps) =>
-{
+const MainScreen = ({ navigation, route }: MainScreenProps) => {
     const { user_id } = route.params;
 
     const cards = [
@@ -100,11 +94,11 @@ const MainScreen = ({ navigation, route }: MainScreenProps) =>
                     style={appStyles.CardContent}
                     onPress={() => navigation.navigate(
                         "InvitationsScreen", {
-                            user_id: user_id,
-                            isOrganizer: true,
-                            event_id: "None",
-                            event_name: "My Invitations"
-                        }
+                        user_id: user_id,
+                        isOrganizer: true,
+                        event_id: "None",
+                        event_name: "My Invitations"
+                    }
                     )}
                 >
                     <Image
@@ -125,11 +119,11 @@ const MainScreen = ({ navigation, route }: MainScreenProps) =>
                     style={appStyles.CardContent}
                     onPress={() => navigation.navigate(
                         "ExpensesScreen", {
-                            user_id: user_id,
-                            isOrganizer: true,
-                            event_id: "None",
-                            event_name: "My Expenses"
-                        }
+                        user_id: user_id,
+                        isOrganizer: true,
+                        event_id: "None",
+                        event_name: "My Expenses"
+                    }
                     )}
                 >
                     <Image
@@ -150,11 +144,11 @@ const MainScreen = ({ navigation, route }: MainScreenProps) =>
                     style={appStyles.CardContent}
                     onPress={() => navigation.navigate(
                         "ChoresScreen", {
-                            user_id: user_id,
-                            isOrganizer: true,
-                            event_id: "None",
-                            event_name: "My Chores"
-                        }
+                        user_id: user_id,
+                        isOrganizer: true,
+                        event_id: "None",
+                        event_name: "My Chores"
+                    }
                     )}
                 >
                     <Image
@@ -175,11 +169,11 @@ const MainScreen = ({ navigation, route }: MainScreenProps) =>
                     style={appStyles.CardContent}
                     onPress={() => navigation.navigate(
                         "ToDoScreen", {
-                            user_id: user_id,
-                            isOrganizer: true,
-                            event_id: "None",
-                            event_name: "My ToDo List"
-                        }
+                        user_id: user_id,
+                        isOrganizer: true,
+                        event_id: "None",
+                        event_name: "My ToDo List"
+                    }
                     )}
                 >
                     <Image
@@ -200,17 +194,17 @@ const MainScreen = ({ navigation, route }: MainScreenProps) =>
                     style={appStyles.CardContent}
                     onPress={() => navigation.navigate(
                         "UsersScreen", {
-                            user_id: user_id
-                        }
+                        user_id: user_id
+                    }
                     )}
                 >
                     <Image
-                        source={require("@/assets/images/BonFireLogo2.png")}
+                        source={require("@/assets/images/Users.png")}
                         style={{ width: 180, height: 180 }}
                         resizeMode="contain"
                     />
                     <Text style={appStyles.CardTitle}>
-                        Admin
+                        My Crew
                     </Text>
                 </Pressable>
             )
