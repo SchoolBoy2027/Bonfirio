@@ -585,10 +585,10 @@ const ChoresScreen = ({ route }: ChoresScreenProps) =>
 
                     {hasEvent && (
                         <Pressable
-                            style={appStyles.addButton}
+                            style={appStyles.createButton}
                             onPress={handleAddChore}
                         >
-                            <Text style={appStyles.addButtonText}>
+                            <Text style={appStyles.createButtonText}>
                                 + Add Chore
                             </Text>
                         </Pressable>

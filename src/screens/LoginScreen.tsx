@@ -64,10 +64,14 @@ const LoginScreen = ({
     return (
         <View style={appStyles.container}>
 
-            <Text style={appStyles.sectionTitle}>
-                BonFirio Login
-            </Text>
-
+            <View style={appStyles.splashContainer}>
+            <Image
+                source={require("../../assets/images/BonFireLogo2.png")}
+                style={appStyles.splashImage}
+                resizeMode="contain"
+            />
+            </View>
+  
             <FormBuilder
                 inputs={inputs}
                 initialValues={{ user_id: "" }}

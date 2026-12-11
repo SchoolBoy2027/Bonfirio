@@ -644,14 +644,15 @@ const ToDosScreen = ({ route }: ToDosScreenProps) =>
 
             {!showForm && (
                 <>
-                    <Pressable style={appStyles.toggleButton} onPress={handleToggleFilter}>
-                        <Text style={appStyles.toggleText}>{completionFilter}</Text>
-                    </Pressable>
+                    <View style={appStyles.CardRow}>
+                        <Pressable style={appStyles.toggleButton} onPress={handleToggleFilter}>
+                            <Text style={appStyles.toggleText}>{completionFilter}</Text>
+                        </Pressable>
 
-                    <Pressable style={appStyles.toggleButton} onPress={handleToggleDateFilter}>
-                        <Text style={appStyles.toggleText}>{dateFilter}</Text>
-                    </Pressable>
-
+                        <Pressable style={appStyles.toggleButton} onPress={handleToggleDateFilter}>
+                            <Text style={appStyles.toggleText}>{dateFilter}</Text>
+                        </Pressable>
+                    </View>
                     {cards.length > 0 && (
                         <CardDeck
                             cards={cards}
@@ -667,11 +668,11 @@ const ToDosScreen = ({ route }: ToDosScreenProps) =>
 
                     {hasEvent && (
                         <Pressable
-                            style={appStyles.addButton}
+                            style={appStyles.createButton}
                             onPress={handleAddToDo}
                         >
-                            <Text style={appStyles.addButtonText}>
-                                + Add ToDo
+                            <Text style={appStyles.createButtonText}>
+                                Add ToDo
                             </Text>
                         </Pressable>
                     )}

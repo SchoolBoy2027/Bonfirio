@@ -17,7 +17,7 @@ import React from "react";
 import { View, Text, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
-import styles from "../../../constants/appStyles";
+import appStyles from "../../../constants/appStyles";
 import DateUtils from "../../lib/DateUtils";
 import { EventExpenseRecord } from "@/model/dbSchema";
 
@@ -68,13 +68,22 @@ const ExpenseItem = ({
     }
 
     return (
-        <Pressable
-            style={[
-                styles.container,
-                horizontal && styles.horizontalContainer
-            ]}
-            onPress={onPress}
-        >
+        <>
+        <View style={appStyles.Card}>
+            
+        <Pressable onPress={onPress} >
+            <Text style={ appStyles.CardTitle }>  {expense.title} </Text>
+            <Text style={appStyles.CardTitle}>
+                {expense.amount.toLocaleString("en-US", {
+                    style: "currency",
+                    currency: "USD"
+                })}
+            </Text>
+            <Text style={appStyles.CardDetail}>
+                {DateUtils.dateToString(expense.expense_date)}
+            </Text>
+
+            <View style={appStyles.CardTitleRow}>
             {/* Paid checkbox */}
             <Pressable
                 onPress={(event) =>
@@ -89,54 +98,21 @@ const ExpenseItem = ({
                 accessibilityRole="checkbox"
                 accessibilityLabel="Paid"
                 accessibilityState={{ checked: paid }}
-                style={{
-                    padding: 8,
-                    alignItems: "center"
-                }}
+                style={appStyles.checkBox}
             >
                 <Ionicons
                     name={paidIcon}
-                    size={28}
-                    color="#275640"
+                    size={appStyles.icon.height}
+                    color={appStyles.icon.color}
                 />
-
-                <Text style={styles.label}>Paid</Text>
+           
+                <Text style={appStyles.CardDetail}>Paid</Text>
             </Pressable>
-
-            <View style={horizontal && styles.dateField}>
-                <Text style={styles.label}>Date</Text>
-                <Text style={styles.date}>
-                    {DateUtils.dateToString(expense.expense_date)}
-                </Text>
-            </View>
-
-            <View style={horizontal && styles.descriptionField}>
-                <Text style={styles.label}>Expense</Text>
-
-                <Text style={[
-                    styles.description,
-                    horizontal && styles.horizontalValue
-                ]}>
-                    {expense.title}
-                </Text>
-
-                <Text style={styles.description}>
-                    {expense.description ?? ""}
-                </Text>
-            </View>
-
-            <View style={horizontal && styles.amountField}>
-                <Text style={styles.label}>Amount</Text>
-
-                <Text style={styles.value}>
-                    {expense.amount.toLocaleString("en-US", {
-                        style: "currency",
-                        currency: "USD"
-                    })}
-                </Text>
-            </View>
-
-            {/* Delete button */}
+            
+ 
+            <Text style={appStyles.CardDetail}>
+                {expense.description ?? "This loser didn't feel the need to justify their actions to a peasant like you!"}
+            </Text>
             <Pressable
                 onPress={(event) =>
                 {
@@ -147,15 +123,18 @@ const ExpenseItem = ({
                         onDelete();
                     }
                 }}
-                style={styles.deleteButton}
+                style={appStyles.deleteButton}
             >
                 <Ionicons
                     name="trash-outline"
-                    size={24}
-                    color="#e22727"
+                    size={appStyles.deleteIcon.height}
+                    color={appStyles.deleteIcon.color}
                 />
             </Pressable>
+            </View>
         </Pressable>
+        </View>
+        </>
     );
 };
 

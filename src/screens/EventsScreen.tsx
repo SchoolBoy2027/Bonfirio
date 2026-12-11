@@ -483,8 +483,8 @@ const EventsScreen = ({ navigation, route }: EventsScreenProps) =>
                 >
                     <Ionicons
                         name="close"
-                        size={24}
-                        color="#275640"
+                        size={appStyles.icon.height}
+                        color={appStyles.icon.color}
                     />
                 </Pressable>
                     <EventForm
@@ -517,11 +517,11 @@ const EventsScreen = ({ navigation, route }: EventsScreenProps) =>
                     </View>
 
                     <Pressable
-                        style={appStyles.addButton}
+                        style={appStyles.createButton}
                         onPress={handleAddEvent}
                     >
-                        <Text style={appStyles.addButtonText}>
-                            + Add Event
+                        <Text style={appStyles.createButtonText}>
+                            Add Event
                         </Text>
                     </Pressable>
                 </>

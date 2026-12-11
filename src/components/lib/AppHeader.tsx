@@ -18,6 +18,7 @@ import {
 
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import appStyles from "@/constants/appStyles";
 
 export interface AppHeaderProps {
     title: string;

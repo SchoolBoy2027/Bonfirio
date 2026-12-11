@@ -25,19 +25,18 @@
  * - horizontal: Enables horizontal card layout.
  */
 
-import React from "react";
 
 import {
-    View,
+    Pressable,
     Text,
-    Pressable
+    View
 } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
 
 import DateUtils from "../../lib/DateUtils";
 
-import styles from "../../../constants/appStyles";
+import appStyles from "../../../constants/appStyles";
 
 import type { EventChoreRecord } from "@/model/dbSchema";
 
@@ -47,8 +46,7 @@ import type { EventChoreRecord } from "@/model/dbSchema";
  * Defines the properties and callback functions
  * required to display an individual chore record.
  */
-interface ChoreItemProps
-{
+interface ChoreItemProps {
     chore: EventChoreRecord;
     assignedUserName?: string;
     onPress?: () => void;
@@ -77,14 +75,12 @@ const ChoreItem = ({
     onComplete,
     onDelete,
     horizontal = true
-}: ChoreItemProps) =>
-{
+}: ChoreItemProps) => {
     let completeIcon:
         "checkbox-outline" | "square-outline" =
         "square-outline";
 
-    if (chore.isDone)
-    {
+    if (chore.isDone) {
         completeIcon = "checkbox-outline";
     }
 
@@ -100,10 +96,8 @@ const ChoreItem = ({
      *
      * @returns void
      */
-    const handlePress = (): void =>
-    {
-        if (onPress)
-        {
+    const handlePress = (): void => {
+        if (onPress) {
             onPress();
         }
     };
@@ -119,10 +113,8 @@ const ChoreItem = ({
      *
      * @returns void
      */
-    const handleComplete = (): void =>
-    {
-        if (onComplete)
-        {
+    const handleComplete = (): void => {
+        if (onComplete) {
             onComplete(!chore.isDone);
         }
     };
@@ -134,109 +126,91 @@ const ChoreItem = ({
      *
      * @returns void
      */
-    const handleDelete = (): void =>
-    {
-        if (onDelete)
-        {
+    const handleDelete = (): void => {
+        if (onDelete) {
             onDelete();
         }
     };
 
     return (
-        <Pressable
-            style={[
-                styles.container,
-                horizontal && styles.horizontalContainer
-            ]}
-            onPress={handlePress}
-        >
-
-            {/* Due date */}
-
-            <View
-                style={[
-                    horizontal && styles.dateField
-                ]}
-            >
-                <Text>Due Date</Text>
-
-                <Text style={styles.horizontalValue}>
-                    {dueDate}
+        <View style={appStyles.Card}>
+            <View style={appStyles.CardTitleRow}>
+                <Text style={appStyles.CardTitle}>
+                    Lucky Person: {assignedUserName}
                 </Text>
+                {/* Completion checkbox */}
+
+                <Pressable
+                    onPress={(event) => {
+                        event.stopPropagation();
+                        handleComplete();
+                    }}
+                    accessibilityRole="checkbox"
+                    accessibilityLabel="Completed"
+                    accessibilityState={{
+                        checked: chore.isDone
+                    }}
+                    style={appStyles.checkBox}
+                >
+                    <Ionicons
+                        name={completeIcon}
+                        size={appStyles.icon.height}
+                        color={appStyles.icon.color}
+                    />
+                    <Text>Done</Text>
+                </Pressable>
+
             </View>
 
-            {/* Chore information */}
-
-            <View style={styles.descriptionField}>
-
-                <Text>Chore</Text>
-
-                <Text
-                    style={[
-                        styles.description,
-                        styles.horizontalValue
-                    ]}
-                >
+             <Text style={[appStyles.CardTitle,{textAlign:"left"}]}>
                     {chore.title}
                 </Text>
 
-                <Text style={styles.description}>
-                    {chore.description ?? ""}
-                </Text>
-
-                <Text style={styles.description}>
-                    Lucky Person: {assignedUserName}
-                </Text>
-
-            </View>
-
-            {/* Completion checkbox */}
-
             <Pressable
-                onPress={(event) =>
-                {
-                    event.stopPropagation();
-                    handleComplete();
-                }}
-                accessibilityRole="checkbox"
-                accessibilityLabel="Completed"
-                accessibilityState={{
-                    checked: chore.isDone
-                }}
-                style={{
-                    padding: 8,
-                    alignItems: "center"
-                }}
+                style={horizontal && appStyles.horizontalContainer}
+                onPress={handlePress}
             >
-                <Ionicons
-                    name={completeIcon}
-                    size={28}
-                    color="#275640"
-                />
+                {/* Due date */}
 
-                <Text>Done</Text>
+                <View
+                    style={[
+                        horizontal && appStyles.dateField
+                    ]}
+                >
+                    <Text>Do Date</Text>
+                    <Text style={appStyles.horizontalValue}>
+                        {dueDate}
+                    </Text>
+                </View>
+
+                {/* Chore information */}
+
+                <View style={appStyles.descriptionField}>
+                    <Text style={appStyles.CardDetail}>
+                        {chore.description ?? "Figure it out"}
+                    </Text>
+                </View>
+
+
+                {/* Delete control */}
+
+                <Pressable
+                    style={appStyles.deleteButton}
+                    onPress={(event) => {
+                        event.stopPropagation();
+                        handleDelete();
+                    }}
+                    accessibilityLabel="Delete Chore"
+                >
+                    <Ionicons
+                        name="trash-outline"
+                        size={appStyles.deleteIcon.height}
+                        color={appStyles.deleteIcon.color}
+                    />
+                </Pressable>
 
             </Pressable>
-
-            {/* Delete control */}
-
-            <Pressable
-                style={styles.deleteButton}
-                onPress={(event) =>
-                {
-                    event.stopPropagation();
-                    handleDelete();
-                }}
-                accessibilityLabel="Delete Chore"
-            >
-                <Ionicons
-                    name="trash-outline"
-                    size={24}
-                    color="#e22727"
-                />
-            </Pressable>
-
-        </Pressable>
+        </View>
     );
 };
 

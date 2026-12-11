@@ -13,6 +13,13 @@ const appStyles = StyleSheet.create({
         flex: 1,
         backgroundColor: "#FFFDD0"
     },
+        horizontalContainer: {
+        flexDirection: "row",
+        alignItems: "center",
+        backgroundColor: "white",
+        padding:5,
+
+    },
 
     heading: {
         fontSize: 26,
@@ -21,7 +28,114 @@ const appStyles = StyleSheet.create({
         padding: 15,
         color: "#275640"
     },
+    icon:{
+        color:"#275640",
+        height:24,
+      
+    },
+    deleteIcon:{
+        height:24,
+        color:"#e22727"
+    },
+    checkBox:{
+        padding: 8,
+        alignItems: "center"
+    },
 
+    appLogo:{
+        width: 50,
+        height: 50,
+        borderRadius: 17.5
+    },
+
+    cancelButton:{
+        alignSelf: "flex-end",
+        padding: 1
+    },
+
+   CardScroll: {
+        flex: 1,
+        minHeight: 0
+    },
+    CardList: {
+        paddingHorizontal: 15,
+        paddingBottom: 15
+    },
+    Card: {
+        backgroundColor: "#FFFFFF",
+        flex:1,
+        padding: 5,
+        borderRadius: 10,
+        borderWidth: 4,
+        borderColor: "#3c8665",
+        
+    },
+    CardContent: {
+        paddingBottom: 10
+    },
+    CardTitleRow: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        paddingBottom: 1
+
+    },
+    CardTitle: {
+        fontSize: 18,
+        fontWeight: "bold",
+        color: "#275640",
+        textAlign:"center",
+        verticalAlign:"top"  
+    },
+    CardDates: {
+        fontSize: 16,
+        fontWeight: "bold",
+        color: "#275640",
+        textAlign:"center"
+    },
+    CardDetail: {
+        fontSize: 14,
+        color: "#275640",
+        marginTop: 1,
+        flex: 1,
+        alignItems: "flex-start"
+    },
+    CardDetailEnd: {
+        fontSize: 14,
+        color: "#275640",
+        marginTop: 1,
+        flex: 1,
+        alignItems: "flex-end"
+    },
+    CardRow: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        paddingBottom: 1
+
+    },
+    CardDetail2: {
+        fontSize: 16,
+        color: "#275640",
+        marginTop: 1,
+        flex: 1,
+        alignItems: "flex-start"
+    },
+    CardDetail2End: {
+        fontSize: 16,
+        color: "#275640",
+        marginTop: 1,
+        flex: 1,
+        alignItems: "flex-end"
+    },
+    
+    CardActions: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        borderTopWidth: 1,
+        borderTopColor: "#DDDDDD",
+        paddingTop: 5
+    },
     sectionTitle: {
         fontSize: 18,
         fontWeight: "bold",
@@ -43,15 +157,15 @@ const appStyles = StyleSheet.create({
     eventCard: {
         backgroundColor: "#FFFFFF",
         flex:1,
-        padding: 15,
+        padding: 5,
         borderRadius: 10,
         borderWidth: 4,
         borderColor: "#3c8665",
-        paddingEnd:5,
+        
     },
 
     eventContent: {
-        paddingBottom: 10
+        paddingBottom: 5
     },
 
     titleRow: {
@@ -141,7 +255,7 @@ const appStyles = StyleSheet.create({
         paddingHorizontal: 20,
         marginTop: 10,
         marginRight: 15,
-        borderRadius: 5
+        borderRadius: 15
     },
 
     todayButtonText: {
@@ -153,8 +267,8 @@ const appStyles = StyleSheet.create({
     createButton: {
         backgroundColor: "#275640",
         padding: 16,
-        margin: 15,
-        borderRadius: 10,
+        margin: 10,
+        borderRadius: 15,
         alignItems: "center"
     },
 
@@ -163,67 +277,7 @@ const appStyles = StyleSheet.create({
         fontSize: 17,
         fontWeight: "bold"
     },
-    participantScroll: {
-        flex: 1,
-        minHeight: 0
-    },
-
-    participantList: {
-        paddingHorizontal: 15,
-        paddingBottom: 15
-    },
-
-    participantCard: {
-        backgroundColor: "#FFFFFF",
-        padding: 15,
-        borderRadius: 10,
-        marginBottom: 10,
-        borderLeftWidth: 4,
-        borderLeftColor: "#154b23"
-    },
-
-    inviteCard: {
-        backgroundColor: "#FFFFFF",
-        padding: 15,
-        borderRadius: 10,
-        marginBottom: 10,
-        borderLeftWidth: 4,
-        borderLeftColor: "#DC143C"
-    },
-
-    participantContent: {
-        paddingBottom: 10
-    },
-
-    participantTitle: {
-        fontSize: 17,
-        fontWeight: "bold",
-        color: "#275640"
-    },
-
-    participantDetail: {
-        fontSize: 14,
-        color: "#555555",
-        marginTop: 4
-    },
-
-    participantActions: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        borderTopWidth: 1,
-        borderTopColor: "#DDDDDD",
-        paddingTop: 10
-    },
-   locationText: {
-        fontSize: 14,
-        color: "#555555",
-        textAlign: "center",
-        paddingHorizontal: 15,
-        marginBottom: 15
-    },
-
-    mapContainer: {
+       mapContainer: {
         flex: 1,
         margin: 15,
         borderRadius: 10,
@@ -242,7 +296,7 @@ const appStyles = StyleSheet.create({
     },
 
     statusButton: {
-        backgroundColor: "#275640",
+        backgroundColor:  "#275640",
         paddingVertical: 8,
         paddingHorizontal: 12,
         borderRadius: 5
@@ -253,62 +307,7 @@ const appStyles = StyleSheet.create({
         fontSize: 12,
         fontWeight: "bold"
     },
-    addButton: {
-        backgroundColor: "#275640",
-        padding: 16,
-        margin: 15,
-        borderRadius: 10,
-        alignItems: "center"
-    },
-
-    addButtonText: {
-        color: "#FFFFFF",
-        fontSize: 17,
-        fontWeight: "bold"
-    },
-
-    choreScroll: {
-        flex: 1,
-        minHeight: 0
-    },
-    choreList: {
-        paddingHorizontal: 15,
-        paddingBottom: 15
-    },
-    choreCard: {
-        backgroundColor: "#FFFFFF",
-        padding: 15,
-        borderRadius: 10,
-        marginBottom: 10,
-        borderLeftWidth: 4,
-        borderLeftColor: "#154b23"
-    },
-    choreContent: {
-        paddingBottom: 10
-    },
-    choreTitle: {
-        fontSize: 17,
-        fontWeight: "bold",
-        color: "#275640"
-    },
-    choreDetail: {
-        fontSize: 14,
-        color: "#555555",
-        marginTop: 4
-    },
-    completeButton: {
-        alignSelf: "flex-start",
-        backgroundColor: "#275640",
-        paddingVertical: 8,
-        paddingHorizontal: 14,
-        borderRadius: 5
-    },
-    completeButtonText: {
-        color: "#FFFFFF",
-        fontWeight: "bold"
-    },
-
-    toggleButton: {
+     toggleButton: {
         alignSelf: "flex-start",
         backgroundColor: "#275640",
         paddingVertical: 8,
@@ -329,100 +328,7 @@ const appStyles = StyleSheet.create({
         fontWeight: "bold"
     },
 
-    expenseScroll: {
-        flex: 1,
-        minHeight: 0
-    },
 
-    expenseList: {
-        paddingHorizontal: 15,
-        paddingBottom: 15
-    },
-
-    expenseCard: {
-        backgroundColor: "#FFFFFF",
-        padding: 15,
-        borderRadius: 10,
-        marginBottom: 10,
-        borderLeftWidth: 4,
-        borderLeftColor: "#154b23"
-    },
-    unpaidExpenseCard: {
-        backgroundColor: "#FFFFFF",
-        padding: 15,
-        borderRadius: 10,
-        marginBottom: 10,
-        borderLeftWidth: 4,
-        borderLeftColor: "#DC143C"
-    },
-
-    expenseContent: {
-        paddingBottom: 10
-    },
-
-    expenseTitle: {
-        fontSize: 17,
-        fontWeight: "bold",
-        color: "#275640"
-    },
-
-    expenseDetail: {
-        fontSize: 14,
-        color: "#555555",
-        marginTop: 4
-    },
-   CardScroll: {
-        flex: 1,
-        minHeight: 0
-    },
-    CardList: {
-        paddingHorizontal: 15,
-        paddingBottom: 15
-    },
-    Card: {
-        backgroundColor: "#FFFFFF",
-        flex:1,
-        padding: 15,
-        borderRadius: 10,
-        borderWidth: 4,
-        borderColor: "#3c8665",
-        paddingEnd:5,
-    },
-    CardContent: {
-        paddingBottom: 10
-    },
-    CardTitleRow: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        paddingBottom: 2
-
-    },
-    CardTitle: {
-        fontSize: 14,
-        fontWeight: "bold",
-        color: "#275640",
-        textAlign:"center"
-    },
-    CardDates: {
-        fontSize: 16,
-        fontWeight: "bold",
-        color: "#275640",
-        textAlign:"center"
-    },
-    CardDetail: {
-        fontSize: 14,
-        color: "#555555",
-        marginTop: 4
-    },
-    CardActions: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        borderTopWidth: 1,
-        borderTopColor: "#DDDDDD",
-        paddingTop: 10
-    },
         splashContainer: {
         flex: 1,
         backgroundColor: "#275640",
@@ -491,13 +397,6 @@ const appStyles = StyleSheet.create({
         padding: 15,
         borderBottomWidth: 1,
         borderBottomColor: "#ddd"
-    },
-        horizontalContainer: {
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "#dbe7f1",
-        padding:5,
-
     },
     horizontalField: {
         flex: 1,

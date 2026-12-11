@@ -32,7 +32,7 @@ import {
 
 import { Ionicons } from "@expo/vector-icons";
 
-import styles from "../../../constants/appStyles";
+import appStyles from "../../../constants/appStyles";
 
 import type { UserRecord } from "@/model/dbSchema";
 
@@ -102,8 +102,8 @@ const UserItem = ({
     return (
         <Pressable
             style={[
-                styles.container,
-                styles.horizontalContainer
+                appStyles.Card,
+                appStyles.horizontalContainer
             ]}
             onPress={handlePress}
         >
@@ -119,32 +119,32 @@ const UserItem = ({
                 <Ionicons
                     name="person-circle-outline"
                     size={48}
-                    color="#275640"
+                    color={appStyles.icon.color}
                 />
             </View>
 
             {/* User information */}
 
-            <View style={styles.descriptionField}>
+            <View style={appStyles.descriptionField}>
 
                 <Text
                     style={[
-                        styles.description,
-                        styles.horizontalValue
+                        appStyles.CardTitle,
+                        appStyles.horizontalValue, {textAlign:"left"}
                     ]}
                 >
                     {fullName}
                 </Text>
 
-                <Text style={styles.description}>
+                <Text style={appStyles.description}>
                     Nickname: {user.nickname}
                 </Text>
 
-                <Text style={styles.description}>
+                <Text style={appStyles.description}>
                     {user.email}
                 </Text>
 
-                <Text style={styles.description}>
+                <Text style={appStyles.description}>
                     {user.phone ?? "No phone number"}
                 </Text>
 
@@ -153,7 +153,7 @@ const UserItem = ({
             {/* Delete user button */}
 
             <Pressable
-                style={styles.deleteButton}
+                style={appStyles.deleteButton}
                 onPress={(event) =>
                 {
                     event.stopPropagation();
@@ -163,8 +163,8 @@ const UserItem = ({
             >
                 <Ionicons
                     name="trash-outline"
-                    size={24}
-                    color="#e22727"
+                    size={appStyles.deleteIcon.height}
+                    color={appStyles.deleteIcon.color}
                 />
             </Pressable>
 

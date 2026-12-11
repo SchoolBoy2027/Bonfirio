@@ -445,10 +445,10 @@ const UsersScreen = () =>
                     {/* Manual user creation for testing */}
 
                     <Pressable
-                        style={appStyles.addButton}
+                        style={appStyles.createButton}
                         onPress={handleAddUser}
                     >
-                        <Text style={appStyles.addButtonText}>
+                        <Text style={appStyles.createButtonText}>
                             Add User
                         </Text>
                     </Pressable>
@@ -456,10 +456,10 @@ const UsersScreen = () =>
                     {/* User creation from device contacts */}
 
                     <Pressable
-                        style={appStyles.addButton}
+                        style={appStyles.createButton}
                         onPress={handleAddFromContacts}
                     >
-                        <Text style={appStyles.addButtonText}>
+                        <Text style={appStyles.createButtonText}>
                             Add from Contacts
                         </Text>
                     </Pressable>

@@ -578,10 +578,10 @@ const InvitationsScreen = ({
 
                     {canAddInvitation && (
                         <Pressable
-                            style={appStyles.addButton}
+                            style={appStyles.createButton}
                             onPress={handleAddInvitation}
                         >
-                            <Text style={appStyles.addButtonText}>
+                            <Text style={appStyles.createButtonText}>
                                 + Add Invitation
                             </Text>
                         </Pressable>

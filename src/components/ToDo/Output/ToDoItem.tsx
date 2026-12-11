@@ -36,7 +36,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import DateUtils from "../../lib/DateUtils";
 
-import styles from "../../../constants/appStyles";
+import appStyles from "../../../constants/appStyles";
 
 import type { ToDoRecord } from "@/model/dbSchema";
 
@@ -143,85 +143,78 @@ const ToDoItem = ({
     };
 
     return (
-        <Pressable
+        <View style={appStyles.Card}>
+            <View style={appStyles.CardTitleRow}>
+            <Text style={appStyles.CardTitle}>
+                    Lucky Person: {assignedUser}
+                </Text>
+                <Pressable
+                    onPress={(event) =>
+                    {
+                        event.stopPropagation();
+                        handleComplete();
+                    }}
+                    accessibilityRole="checkbox"
+                    accessibilityLabel="Completed"
+                    accessibilityState={{
+                        checked: todo.isDone
+                    }}
+                    style={appStyles.checkBox}
+                >
+                    <Ionicons
+                        name={completeIcon}
+                        size={appStyles.icon.height}
+                        color={appStyles.icon.color}
+                    />
+
+                    <Text>Done</Text>
+
+                </Pressable>
+            </View>
+            <Text style={[appStyles.CardTitle,{textAlign:"left"}]}>
+                    {todo.task}
+                </Text>
+       <Pressable
             style={[
-                styles.container,
-                horizontal && styles.horizontalContainer
+                horizontal && appStyles.horizontalContainer
             ]}
             onPress={handlePress}
         >
 
-            {/* Completion checkbox */}
-
-            <Pressable
-                onPress={(event) =>
-                {
-                    event.stopPropagation();
-                    handleComplete();
-                }}
-                accessibilityRole="checkbox"
-                accessibilityLabel="Completed"
-                accessibilityState={{
-                    checked: todo.isDone
-                }}
-                style={{
-                    padding: 8,
-                    alignItems: "center"
-                }}
-            >
-                <Ionicons
-                    name={completeIcon}
-                    size={28}
-                    color="#275640"
-                />
-
-                <Text>Done</Text>
-
-            </Pressable>
+ 
 
             {/* Due date */}
 
             <View
                 style={[
-                    horizontal && styles.dateField
+                    horizontal && appStyles.dateField
                 ]}
             >
-                <Text>Due Date</Text>
+                <Text>Done by Date</Text>
 
-                <Text style={styles.horizontalValue}>
+                <Text style={appStyles.horizontalValue}>
                     {dueDate}
                 </Text>
             </View>
 
             {/* Task information */}
 
-            <View style={styles.descriptionField}>
+            <View style={appStyles.descriptionField}>
 
-                <Text>Task</Text>
+        
+    
 
-                <Text
-                    style={[
-                        styles.description,
-                        styles.horizontalValue
-                    ]}
-                >
-                    {todo.task}
-                </Text>
-
-                <Text style={styles.description}>
+                <Text style={appStyles.description}>
                     {todo.description}
                 </Text>
 
-                <Text style={styles.description}>
-                    Lucky Person: {assignedUser}
-                </Text>
 
             </View>
 
             {/* Delete control */}
 
             <Pressable
-                style={styles.deleteButton}
+                style={appStyles.deleteButton}
                 onPress={(event) =>
                 {
                     event.stopPropagation();
@@ -231,12 +224,14 @@ const ToDoItem = ({
             >
                 <Ionicons
                     name="trash-outline"
-                    size={24}
-                    color="#e22727"
+                    size={appStyles.deleteIcon.height}
+                    color={appStyles.deleteIcon.color}
                 />
             </Pressable>
+        
 
         </Pressable>
+        </View>
     );
 };
 

@@ -107,7 +107,7 @@ const EventItem = ({
                             <Ionicons
                                 name="create-outline"
                                 size={24}
-                                color="#275640"
+                                color={appStyles.icon.color}
                             />
                         </Pressable>
 
@@ -126,9 +126,30 @@ const EventItem = ({
                             <Ionicons
                                 name="trash-outline"
                                 size={24}
-                                color="#e22727"
+                                color={appStyles.deleteIcon.color}
                             />
                         </Pressable>
+                        {/* Location */}
+                        <Pressable
+                            style={appStyles.titleRow}
+                            onPress={(pressEvent) =>
+                            {
+                                pressEvent.stopPropagation();
+
+                                if (onLocation)
+                                {
+                                    onLocation();
+                                }
+                            }}
+                        >
+                            <Ionicons
+                                name="location-outline"
+                                size={24}
+                                color={appStyles.icon.color}
+                            />
+
+                        </Pressable>
+
                     </View>
                 </View>
 
@@ -136,41 +157,20 @@ const EventItem = ({
                     {event.description ?? ""}
                 </Text>
 
-                {/* Location */}
-                <Pressable
-                    style={appStyles.titleRow}
-                    onPress={(pressEvent) =>
-                    {
-                        pressEvent.stopPropagation();
-
-                        if (onLocation)
-                        {
-                            onLocation();
-                        }
-                    }}
-                >
-                    <Ionicons
-                        name="location-outline"
-                        size={24}
-                        color="#275640"
-                    />
-
-                    <Text style={appStyles.eventDetail}>
-                        {event.location_name ?? "Not specified"}
-                    </Text>
-                </Pressable>
+                <Text style={appStyles.eventDetail}>
+                    Organized by {organizerName} 
+                </Text>
 
                 <Text style={appStyles.eventDetail}>
-                    Organized by {organizerName}
+                    at {event.location_name ?? "Not specified"}
                 </Text>
 
                 <View style={appStyles.titleRow}>
-                    <Text style={appStyles.eventDetail}>
-                        Start: {DateUtils.dateToString(event.start_date)}
+                    <Text style={appStyles.eventTitle}>
+                        {DateUtils.dateToString(event.start_date)}
                     </Text>
-
-                    <Text style={appStyles.eventDetail}>
-                        End: {DateUtils.dateToString(event.end_date)}
+                    <Text style={appStyles.eventTitle}>
+                        {DateUtils.dateToString(event.end_date)}
                     </Text>
                 </View>
 
@@ -183,7 +183,7 @@ const EventItem = ({
                     <Ionicons
                         name="people-outline"
                         size={24}
-                        color="#275640"
+                        color={appStyles.icon.color}
                     />
 
                     <Text style={appStyles.eventDetail}>
@@ -196,8 +196,11 @@ const EventItem = ({
                     <Ionicons
                         name="cash-outline"
                         size={24}
-                        color="#275640"
+                        color={appStyles.icon.color}
                     />
+                    <Text style={appStyles.eventActionText}>
+                        Expenses
+                    </Text>
                 </Pressable>
 
                 {/* To-Dos */}
@@ -205,8 +208,11 @@ const EventItem = ({
                     <Ionicons
                         name="checkbox-outline"
                         size={24}
-                        color="#275640"
+                        color={appStyles.icon.color}
                     />
+                    <Text style={appStyles.eventActionText}>
+                        ToDo
+                    </Text>
                 </Pressable>
 
                 {/* Chores */}
@@ -214,8 +220,11 @@ const EventItem = ({
                     <Ionicons
                         name="restaurant-outline"
                         size={24}
-                        color="#275640"
+                        color={appStyles.icon.color}
                     />
+                    <Text style={appStyles.eventActionText}>
+                        Chores
+                    </Text>
                 </Pressable>
 
             </View>

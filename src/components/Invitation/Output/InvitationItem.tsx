@@ -34,7 +34,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import DateUtils from "../../lib/DateUtils";
 
-import styles from "../../../constants/appStyles";
+import appStyles from "../../../constants/appStyles";
 
 import type { InvitationRecord } from "@/model/dbSchema";
 
@@ -150,17 +150,11 @@ const InvitationItem = ({
 */
     return (
         <View
-            style={[
-                styles.container,
-                styles.horizontalContainer,
-                {
-                    backgroundColor: "#FFFFFF"
-                }
-            ]}
+            style={appStyles.eventCard}
         >
 
             {/* Going checkbox */}
-
+            <View style={appStyles.buttonRow}>
             <Pressable
                 onPress={handleGoing}
                 disabled={!canRSVP}
@@ -170,22 +164,26 @@ const InvitationItem = ({
                     checked: invitation.rsvp_status === 2,
                     disabled: !canRSVP
                 }}
-                style={{
-                    padding: 8,
-                    alignItems: "center"
-                }}
+                style={appStyles.checkBox}
             >
                 <Ionicons
                     name={goingIcon}
-                    size={28}
-                    color="#275640"
+                    size={appStyles.icon.height}
+                    color={appStyles.icon.color}
                 />
 
                 <Text>Going</Text>
 
             </Pressable>
 
-            {/* Decline checkbox */}
+            {!showInvitee && (
+                    <>
+                        <Text style={appStyles.CardTitle}>
+                            {event_name}
+                        </Text>
+                    </>
+                    )
+            }
 
             <Pressable
                 onPress={handleDecline}
@@ -196,82 +194,43 @@ const InvitationItem = ({
                     checked: invitation.rsvp_status === 3,
                     disabled: !canRSVP
                 }}
-                style={{
-                    padding: 8,
-                    alignItems: "center"
-                }}
+                style={appStyles.checkBox}
             >
                 <Ionicons
                     name={declineIcon}
-                    size={28}
-                    color="#B22222"
+                    size={appStyles.deleteIcon.height}
+                    color={appStyles.deleteIcon.color}
                 />
 
                 <Text>Decline</Text>
 
             </Pressable>
-
+            </View>
             {/* Invitation information */}
 
-            <View
-                style={[
-                    styles.descriptionField,
-                    {
-                        flex: 1,
-                        alignItems: "flex-start"
-                    }
-                ]}
-            >
-
-                {/* Invitee information */}
+            <View style={appStyles.CardContent } >
 
                 {showInvitee && (
-                    <Text
-                        style={[
-                            styles.description,
-                            styles.horizontalValue,
-                            {
-                                textAlign: "left"
-                            }
-                        ]}
-                    >
+                    <Text style={appStyles.CardTitle }>
                         {invitee_name}
                     </Text>
                 )}
 
-                {/* Event information */}
-
                 {!showInvitee && (
                     <>
 
-                        <Text
-                            style={[
-                                styles.description,
-                                styles.horizontalValue,
-                                {
-                                    textAlign: "left"
-                                }
-                            ]}
-                        >
-                            {event_name}
-                        </Text>
-
-                        <Text style={styles.description}>
-                            From: {startDate}
-                        </Text>
-
-                        <Text style={styles.description}>
-                            To: {endDate}
+                        <Text style={appStyles.CardDetail}>
+                             {startDate} to {endDate}
                         </Text>
 
                         {locationName !== "" && (
-                            <Text style={styles.description}>
+                            <Text style={appStyles.CardDetail }>
                                 {locationName}
                             </Text>
                         )}
 
                         {address && (
-                            <Text style={styles.description}>
+                            <Text style={appStyles.CardDetail }>
                                 {address}
                             </Text>
                         )}

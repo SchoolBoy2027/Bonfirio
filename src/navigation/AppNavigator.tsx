@@ -27,7 +27,7 @@ import {
     type NativeStackScreenProps
 } from "@react-navigation/native-stack";
 
-const BonFireLogo = require("../../assets/images/BonFireLogo2.png");
+const MCSS = require("../../assets/images/Mighty Coyote Software.png");
 
 import AppHeader from "../components/lib/AppHeader";
 
@@ -183,7 +183,7 @@ const AppNavigator = () =>
                             return (
                                 <AppHeader
                                     title={options.title ?? route.name}
-                                    profileImage={BonFireLogo}
+                                    profileImage={MCSS}
                                     onImagePress={handleImagePress}
                                     onBackPress={onBackPress}
                                 />

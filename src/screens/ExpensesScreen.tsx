@@ -95,7 +95,7 @@ const ExpensesScreen = ({ route }: ExpensesScreenProps) => {
         useState<boolean>(false);
 
     const [paymentFilter, setPaymentFilter] =
-        useState<"All" | "Paid" | "Unpaid">("Unpaid");
+        useState<"All" | "Paid" | "Unpaid">("All");
 
     const [showForm, setShowForm] =
         useState<boolean>(false);
@@ -598,7 +598,7 @@ const ExpensesScreen = ({ route }: ExpensesScreenProps) => {
     let screenTitle = "My Expenses";
     let formOrganizerId = organizerId;
     let formEventId = event_id ?? "";
-    let emptyMessage = "Please wait, we're looking this up....Got Visa?";
+    let emptyMessage = "Wo-ho, no expenses but wait....Got Plastic?";
 
     if (hasEvent) {
         screenTitle = `Expenses for ${event_name}`;
@@ -644,10 +644,10 @@ const ExpensesScreen = ({ route }: ExpensesScreenProps) => {
                     />
 
                     <Pressable
-                        style={appStyles.toggleButton}
+                        style={appStyles.cancelButton}
                         onPress={handleCancel}
                     >
-                        <Text style={appStyles.toggleText}>
+                        <Text style={appStyles.cancelButton}>
                             Cancel
                         </Text>
                     </Pressable>
@@ -692,11 +692,11 @@ const ExpensesScreen = ({ route }: ExpensesScreenProps) => {
 
                     {hasEvent && (
                         <Pressable
-                            style={appStyles.addButton}
+                            style={appStyles.createButton}
                             onPress={handleAddExpense}
                         >
-                            <Text style={appStyles.addButtonText}>
-                                + Add Expense
+                            <Text style={appStyles.createButtonText}>
+                                Add Expense
                             </Text>
                         </Pressable>
                     )}

@@ -98,7 +98,7 @@ const CalendarScreen = ({ navigation, route }: CalendarScreenProps) => {
                 markedDates[date] = {
                     startingDay: date === DateUtils.dateToString(event.start_date),
                     endingDay: date === DateUtils.dateToString(event.end_date),
-                    color: "#CC5500",
+                    color: "#f16704",
                     textColor: "#FFFFFF"
                 };
 
@@ -297,16 +297,16 @@ const CalendarScreen = ({ navigation, route }: CalendarScreenProps) => {
                                 >
                                     <Ionicons
                                         name="location-outline"
-                                        size={24}
-                                        color="#275640"
+                                        size={appStyles.icon.height}
+                                        color={appStyles.icon.color}
                                     />
-                                    <Text style={appStyles.eventActionText}>
-                                        {item.location_name}
-                                    </Text>
                                 </Pressable>
                             </View>
                             <Text style={appStyles.eventDetail}>
                                 Organized by {testUsers.find((user) => user.user_id === item.organizer_id)?.nickname}
+                            </Text>
+                            <Text style={appStyles.eventActionText}>
+                                {item.location_name}
                             </Text>
 
                             <View style={appStyles.titleRow}>
@@ -328,9 +328,9 @@ const CalendarScreen = ({ navigation, route }: CalendarScreenProps) => {
                             >
                                 <Ionicons
                                     name="people-outline"
-                                    size={24}
-                                    color="#275640"
-                                />
+                                    size={appStyles.icon.height}
+                                    color={appStyles.icon.color}
+                               />
                                 <Text style={appStyles.eventActionText}>
                                     {testInvitations.filter((invitation) => invitation.event_id === item.event_id && invitation.organizer_id === item.organizer_id && invitation.rsvp_status === 2).length} RSVPed
                                 </Text>
@@ -343,8 +343,8 @@ const CalendarScreen = ({ navigation, route }: CalendarScreenProps) => {
                             >
                                 <Ionicons
                                     name="cash-outline"
-                                    size={24}
-                                    color="#275640"
+                                    size={appStyles.icon.height}
+                                    color={appStyles.icon.color}
                                 />
                                 <Text style={appStyles.eventActionText}>
                                     Expenses
@@ -358,8 +358,8 @@ const CalendarScreen = ({ navigation, route }: CalendarScreenProps) => {
                             >
                                 <Ionicons
                                     name="checkbox-outline"
-                                    size={24}
-                                    color="#275640"
+                                    size={appStyles.icon.height}
+                                    color={appStyles.icon.color}
                                 />
                                 <Text style={appStyles.eventActionText}>
                                     ToDo
@@ -374,8 +374,8 @@ const CalendarScreen = ({ navigation, route }: CalendarScreenProps) => {
                             >
                                 <Ionicons
                                     name="restaurant-outline"
-                                    size={24}
-                                    color="#275640"
+                                    size={appStyles.icon.height}
+                                    color={appStyles.icon.color}
                                 />
                                 <Text style={appStyles.eventActionText}>
                                     Chores
@@ -394,7 +394,7 @@ const CalendarScreen = ({ navigation, route }: CalendarScreenProps) => {
                 onPress={handleCreateEvent}
             >
                 <Text style={appStyles.createButtonText}>
-                    + Create Event
+                    Create Event
                 </Text>
             </Pressable>
 

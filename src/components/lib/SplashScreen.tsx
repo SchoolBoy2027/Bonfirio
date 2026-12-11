@@ -5,7 +5,7 @@ const SplashScreen = () => {
     return (
         <View style={appStyles.splashContainer}>
             <Image
-                source={require("../../../assets/images/BonFireLogo2.png")}
+                source={require("../../../assets/images/Mighty Coyote Software.png")}
                 style={appStyles.splashImage}
                 resizeMode="contain"
             />

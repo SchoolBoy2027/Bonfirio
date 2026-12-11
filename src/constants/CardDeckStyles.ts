@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
     card: {
         backgroundColor: "transparent",
         borderWidth: 1,
-        borderColor: "black",
+        borderColor: "transparent",
         borderRadius: 5,
         padding: 1,
         elevation:0
