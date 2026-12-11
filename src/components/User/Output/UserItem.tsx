@@ -32,7 +32,7 @@ import {
 
 import { Ionicons } from "@expo/vector-icons";
 
-import styles from "../../../constants/ExpenseItem";
+import styles from "../../../constants/appStyles";
 
 import type { UserRecord } from "@/model/dbSchema";
 

@@ -7,14 +7,16 @@
  * or expenses associated with the current user.
  *
  * Features:
+ * - Uses StateMachine for Mine, Event, and Organizer views.
  * - Supports optional event_id.
  * - Displays event-specific or user-specific expenses.
+ * - Limits My Expenses to events within the next 30 days.
  * - Adds, updates, and deletes expenses.
  * - Allows participants to add expenses.
  * - Derives paid status from user_id.
  * - Filters event expenses by All or Last 30 Days.
  * - Sorts expenses by event and expense date.
- * - Supports test data and Firebase integration.
+ * - Uses Firebase integration.
  *
  * Database:
  * ExpenseAPI -> DBWrapper -> Firebase
@@ -26,14 +28,18 @@ import {
     Alert,
     Pressable,
     Text,
-    View
+    View,
+    ScrollView
 } from "react-native";
+
+import { Ionicons } from "@expo/vector-icons";
 
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../navigation/AppNavigator";
 
 import CardDeck from "@/components/lib/CardDeck";
 import DateUtils from "@/components/lib/DateUtils";
+import StateMachine, { AppState } from "@/components/lib/StateMachine";
 
 import ExpenseForm from "@/components/Expense/Manage/ExpenseForm";
 import ExpenseList from "@/components/Expense/Output/ExpenseList";
@@ -42,11 +48,6 @@ import EventsAPI from "../API/EventsAPI";
 import ExpenseAPI from "../API/ExpenseAPI";
 
 import appStyles from "@/constants/appStyles";
-
-import {
-    testEventExpenses,
-    testEvents
-} from "@/data/testData";
 
 import type {
     EventExpenseRecord,
@@ -62,9 +63,6 @@ import type {
 type ExpensesScreenProps =
     NativeStackScreenProps<RootStackParamList, "ExpensesScreen">;
 
-// Set to false when connecting to the database.
-const useTestData: boolean = false;
-
 /**
  * ExpensesScreen
  *
@@ -79,11 +77,10 @@ const useTestData: boolean = false;
  * @returns React Native expenses screen component.
  */
 const ExpensesScreen = ({ route }: ExpensesScreenProps) => {
-    const { event_id, event_name, user_id } = route.params;
+    const { event_id, event_name, user_id, isOrganizer } = route.params;
 
-    const hasEvent = Boolean(
-        event_id && event_id !== "None"
-    );
+    const appState = StateMachine.getState(user_id, event_id, isOrganizer);
+    const hasEvent = appState !== AppState.Mine;
 
     const [expenses, setExpenses] =
         useState<EventExpenseRecord[]>([]);
@@ -97,11 +94,15 @@ const ExpensesScreen = ({ route }: ExpensesScreenProps) => {
     const [showAll, setShowAll] =
         useState<boolean>(false);
 
+    const [paymentFilter, setPaymentFilter] =
+        useState<"All" | "Paid" | "Unpaid">("Unpaid");
+
     const [showForm, setShowForm] =
         useState<boolean>(false);
 
     const [selectedExpense, setSelectedExpense] =
         useState<EventExpenseRecord | undefined>(undefined);
+
 
     /**
      * Reloads expense records when the selected event
@@ -109,7 +110,7 @@ const ExpensesScreen = ({ route }: ExpensesScreenProps) => {
      */
     useEffect(() => {
         loadExpenses();
-    }, [event_id, user_id]);
+    }, [event_id, user_id, appState]);
 
     /**
      * loadExpenses
@@ -122,9 +123,9 @@ const ExpensesScreen = ({ route }: ExpensesScreenProps) => {
      *
      * When event_id is omitted or set to "None", retrieves
      * expenses associated with the current user across
-     * all events.
+     * events occurring within the next 30 days.
      *
-     * Supports both local test data and Firebase.
+     * Uses Firebase through ExpenseAPI.
      *
      * @returns Promise<void>
      */
@@ -134,57 +135,37 @@ const ExpensesScreen = ({ route }: ExpensesScreenProps) => {
         let event: EventRecord | null = null;
 
         try {
-            if (useTestData) {
-                eventData = testEvents;
+            if (hasEvent && event_id) {
+                event = await EventsAPI.getEvent(event_id);
 
-                if (hasEvent) {
-                    event = testEvents.find((record) => {
-                        return record.event_id === event_id;
-                    }) ?? null;
-
-                    if (event) {
-                        const eventOrganizerId =
-                            event.organizer_id;
-
-                        expenseData = testEventExpenses.filter(
-                            (expense) => {
-                                return (
-                                    expense.event_id === event_id &&
-                                    expense.organizer_id ===
-                                    eventOrganizerId
-                                );
-                            }
-                        );
-                    }
-                }
-                else if (user_id) {
-                    expenseData = testEventExpenses.filter(
-                        (expense) => {
-                            return expense.user_id === user_id;
-                        }
-                    );
-                }
-            }
-            else {
-                if (hasEvent && event_id) {
-                    event = await EventsAPI.getEvent(event_id);
-
-                    if (event) {
-                        eventData = [event];
-
-                        expenseData =
-                            await ExpenseAPI.getExpenses(
-                                event.organizer_id,
-                                event_id
-                            );
-                    }
-                }
-                else if (user_id) {
-                    eventData = await EventsAPI.getEvents();
+                if (event) {
+                    eventData = [event];
 
                     expenseData =
-                        await ExpenseAPI.getUserExpenses(user_id);
+                        await ExpenseAPI.getExpenses(
+                            event.organizer_id,
+                            event_id
+                        );
                 }
+            }
+            else if (user_id) {
+                const today = DateUtils.stringToDate(DateUtils.currentDate());
+                const endDate = DateUtils.copyDate(today);
+                endDate.setDate(endDate.getDate() + 30);
+                endDate.setHours(23, 59, 59, 999);
+
+                const allEvents = await EventsAPI.getEvents();
+                eventData = allEvents.filter((record) => {
+                    return record.end_date >= today &&
+                        record.start_date <= endDate;
+                });
+
+                const userExpenses = await ExpenseAPI.getUserExpenses(user_id);
+                expenseData = userExpenses.filter((expense) => {
+                    return eventData.some((record) => {
+                        return record.event_id === expense.event_id;
+                    });
+                });
             }
 
             setOrganizerId(event?.organizer_id ?? "");
@@ -244,7 +225,8 @@ const ExpensesScreen = ({ route }: ExpensesScreenProps) => {
      * The date filter applies only when displaying
      * expenses for a selected event.
      *
-     * User-specific expenses are not date restricted.
+     * User-specific expenses are restricted by event dates
+     * during loading, not by expense date.
      */
     const filteredExpenses = expenses.filter((expense) => {
         let includeExpense = true;
@@ -257,7 +239,12 @@ const ExpensesScreen = ({ route }: ExpensesScreenProps) => {
                 includeExpense = false;
             }
         }
-
+        if (paymentFilter === "Paid" && !expense.user_id) {
+            includeExpense = false;
+        }
+        else if (paymentFilter === "Unpaid" && expense.user_id) {
+            includeExpense = false;
+        }
         return includeExpense;
     });
 
@@ -354,19 +341,6 @@ const ExpensesScreen = ({ route }: ExpensesScreenProps) => {
             setSelectedExpense(undefined);
             setShowForm(true);
         }
-        else if (!hasEvent) {
-            // TODO: Display a list of events in which
-            // the current user is participating or organizing.
-            //
-            // TODO: Allow the user to select an event
-            // and initialize ExpenseForm using the selected
-            // event_id and organizer_id.
-
-            Alert.alert(
-                "Select Event",
-                "Event selection will be available in a future update."
-            );
-        }
         else {
             Alert.alert(
                 "Error",
@@ -389,6 +363,27 @@ const ExpensesScreen = ({ route }: ExpensesScreenProps) => {
     };
 
     /**
+     * Cycles through the available payment filters.
+     *
+     * @returns void
+     */
+    const handleTogglePaymentFilter = (): void => {
+        switch (paymentFilter) {
+            case "Unpaid":
+                setPaymentFilter("Paid");
+                break;
+
+            case "Paid":
+                setPaymentFilter("All");
+                break;
+
+            case "All":
+                setPaymentFilter("Unpaid");
+                break;
+        }
+    };
+
+    /**
      * handleSubmit
      *
      * Creates or updates an expense record using
@@ -398,11 +393,11 @@ const ExpensesScreen = ({ route }: ExpensesScreenProps) => {
      * corresponding database field types.
      *
      * Existing records retain their original organizer,
-     * event, and user identifiers.
+     * and event identifiers.
      *
-     * New expense records are initialized as unpaid.
+     * Payment status follows the selected payer.
      *
-     * Supports both local test data and Firebase.
+     * Uses Firebase through ExpenseAPI.
      *
      * @param values Validated expense form values.
      * @returns Promise<void>
@@ -412,6 +407,8 @@ const ExpensesScreen = ({ route }: ExpensesScreenProps) => {
     ): Promise<void> => {
         const expenseValues =
         {
+            user_id: values.user_id ?? selectedExpense?.user_id ?? "",
+            assigned_to_user_id: values.user_id ?? selectedExpense?.assigned_to_user_id ?? "",
             title: values.title,
             description: values.description || null,
             amount: Number(values.amount),
@@ -422,63 +419,28 @@ const ExpensesScreen = ({ route }: ExpensesScreenProps) => {
 
         try {
             if (selectedExpense) {
-                if (useTestData) {
-                    const updatedExpense: EventExpenseRecord =
-                    {
-                        ...selectedExpense,
-                        ...expenseValues
-                    };
+                await ExpenseAPI.updateExpense(
+                    selectedExpense.organizer_id,
+                    selectedExpense.event_id,
+                    selectedExpense.id,
+                    expenseValues
+                );
 
-                    setExpenses((previousExpenses) => {
-                        return previousExpenses.map((expense) => {
-                            let record = expense;
-
-                            if (expense.id === updatedExpense.id) {
-                                record = updatedExpense;
-                            }
-
-                            return record;
-                        });
-                    });
-                }
-                else {
-                    await ExpenseAPI.updateExpense(
-                        selectedExpense.organizer_id,
-                        selectedExpense.event_id,
-                        selectedExpense.id,
-                        expenseValues
-                    );
-
-                    await loadExpenses();
-                }
+                await loadExpenses();
             }
             else if (hasEvent && event_id && organizerId) {
                 const newExpenseValues =
                 {
                     organizer_id: organizerId,
                     event_id: event_id,
-                    user_id: "",
                     ...expenseValues
                 };
 
-                if (useTestData) {
-                    const newExpense: EventExpenseRecord =
-                    {
-                        id: String(DateUtils.currentTimestamp()),
-                        ...newExpenseValues
-                    };
+                await ExpenseAPI.createExpense(
+                    newExpenseValues
+                );
 
-                    setExpenses((previousExpenses) => {
-                        return [...previousExpenses, newExpense];
-                    });
-                }
-                else {
-                    await ExpenseAPI.createExpense(
-                        newExpenseValues
-                    );
-
-                    await loadExpenses();
-                }
+                await loadExpenses();
             }
             else {
                 throw new Error("An event must be selected.");
@@ -497,23 +459,12 @@ const ExpensesScreen = ({ route }: ExpensesScreenProps) => {
     };
 
     /**
-     * handlePaid
+     * Updates the payment status of an expense.
      *
-     * Updates the payment status of an expense record.
+     * Automatically assigns an unassigned expense to
+     * the current user when marked paid.
      *
-     * Payment status is derived from user_id rather
-     * than a separate Boolean database field.
-     *
-     * When marked paid, user_id is assigned the current
-     * user's identifier.
-     *
-     * When marked unpaid, user_id is cleared.
-     *
-     * In the user-specific view, expenses no longer
-     * associated with the current user are removed
-     * from the displayed expense list.
-     *
-     * Supports both local test data and Firebase.
+     * Clearing payment status retains the assignment.
      *
      * @param expenseId Expense record identifier.
      * @param paid Requested payment status.
@@ -537,45 +488,24 @@ const ExpensesScreen = ({ route }: ExpensesScreenProps) => {
             }
 
             if (expense) {
-                if (useTestData) {
-                    setExpenses((previousExpenses) => {
-                        let records = previousExpenses.map(
-                            (record) => {
-                                let updatedRecord = record;
+                let assignedUserId =
+                    expense.assigned_to_user_id ?? null;
 
-                                if (record.id === expenseId) {
-                                    updatedRecord =
-                                    {
-                                        ...record,
-                                        user_id: paidUserId
-                                    };
-                                }
-
-                                return updatedRecord;
-                            }
-                        );
-
-                        if (!hasEvent) {
-                            records = records.filter((record) => {
-                                return record.user_id === user_id;
-                            });
-                        }
-
-                        return records;
-                    });
+                if (paid && !assignedUserId) {
+                    assignedUserId = paidUserId;
                 }
-                else {
-                    await ExpenseAPI.updateExpense(
-                        expense.organizer_id,
-                        expense.event_id,
-                        expense.id,
-                        {
-                            user_id: paidUserId
-                        }
-                    );
 
-                    await loadExpenses();
-                }
+                await ExpenseAPI.updateExpense(
+                    expense.organizer_id,
+                    expense.event_id,
+                    expense.id,
+                    {
+                        user_id: paidUserId,
+                        assigned_to_user_id: assignedUserId
+                    }
+                );
+
+                await loadExpenses();
             }
         }
         catch (error) {
@@ -587,15 +517,13 @@ const ExpensesScreen = ({ route }: ExpensesScreenProps) => {
             );
         }
     };
-
     /**
      * handleDelete
      *
      * Deletes an expense record using its organizer,
      * event, and expense identifiers.
      *
-     * Removes the expense from the local test-data
-     * state or deletes the record through ExpenseAPI.
+     * Deletes the record through ExpenseAPI.
      *
      * Refreshes the expense list following a successful
      * database deletion and closes ExpenseForm.
@@ -610,22 +538,13 @@ const ExpensesScreen = ({ route }: ExpensesScreenProps) => {
 
         try {
             if (expense) {
-                if (useTestData) {
-                    setExpenses((previousExpenses) => {
-                        return previousExpenses.filter((record) => {
-                            return record.id !== expenseId;
-                        });
-                    });
-                }
-                else {
-                    await ExpenseAPI.deleteExpense(
-                        expense.organizer_id,
-                        expense.event_id,
-                        expense.id
-                    );
+                await ExpenseAPI.deleteExpense(
+                    expense.organizer_id,
+                    expense.event_id,
+                    expense.id
+                );
 
-                    await loadExpenses();
-                }
+                await loadExpenses();
 
                 handleCancel();
             }
@@ -738,17 +657,26 @@ const ExpensesScreen = ({ route }: ExpensesScreenProps) => {
 
             {!showForm && (
                 <>
-                    {hasEvent && (
+                    <View style={appStyles.buttonRow}>
+                        {hasEvent && (
+                            <Pressable
+                                style={appStyles.toggleButton}
+                                onPress={handleToggleFilter}
+                            >
+                                <Text style={appStyles.toggleText}>
+                                    {showAll ? "All" : "Last 30 Days"}
+                                </Text>
+                            </Pressable>
+                        )}
                         <Pressable
                             style={appStyles.toggleButton}
-                            onPress={handleToggleFilter}
+                            onPress={handleTogglePaymentFilter}
                         >
                             <Text style={appStyles.toggleText}>
-                                {showAll ? "All" : "Last 30 Days"}
+                                {paymentFilter}
                             </Text>
                         </Pressable>
-                    )}
-
+                    </View>
                     {cards.length > 0 && (
                         <CardDeck
                             cards={cards}
@@ -762,14 +690,16 @@ const ExpensesScreen = ({ route }: ExpensesScreenProps) => {
                         </Text>
                     )}
 
-                    <Pressable
-                        style={appStyles.addButton}
-                        onPress={handleAddExpense}
-                    >
-                        <Text style={appStyles.addButtonText}>
-                            + Add Expense
-                        </Text>
-                    </Pressable>
+                    {hasEvent && (
+                        <Pressable
+                            style={appStyles.addButton}
+                            onPress={handleAddExpense}
+                        >
+                            <Text style={appStyles.addButtonText}>
+                                + Add Expense
+                            </Text>
+                        </Pressable>
+                    )}
                 </>
             )}
 

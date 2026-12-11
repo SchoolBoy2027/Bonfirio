@@ -26,7 +26,8 @@ const appStyles = StyleSheet.create({
         fontSize: 18,
         fontWeight: "bold",
         padding: 15,
-        color: "#275640"
+        color: "#275640",
+        textAlign: "center",
     },
 
     eventScroll: {
@@ -316,6 +317,11 @@ const appStyles = StyleSheet.create({
         marginBottom: 15,
         borderRadius: 5
     },
+    cancelX: {
+        color: "#275640",
+        backgroundColor:"transparent",
+        verticalAlign:"middle"
+    },
 
     toggleText: {
         color: "#FFFFFF",
@@ -393,7 +399,7 @@ const appStyles = StyleSheet.create({
 
     },
     CardTitle: {
-        fontSize: 18,
+        fontSize: 14,
         fontWeight: "bold",
         color: "#275640",
         textAlign:"center"
@@ -485,6 +491,53 @@ const appStyles = StyleSheet.create({
         padding: 15,
         borderBottomWidth: 1,
         borderBottomColor: "#ddd"
+    },
+        horizontalContainer: {
+        flexDirection: "row",
+        alignItems: "center",
+        backgroundColor: "#dbe7f1",
+        padding:5,
+
+    },
+    horizontalField: {
+        flex: 1,
+        minWidth: 0,
+        marginRight: 1
+    },
+    horizontalValue: {
+        flexShrink: 1
+    },
+    descriptionField: {
+        flex: 2
+        },
+    amountField: {
+        marginLeft:2,
+        flex: 1
+        },
+    dateField: {
+        flex: 1
+        },
+    date: {
+        fontSize: 16,
+        marginBottom: 1,
+        flex: 1,
+    },
+    description: {
+        fontSize: 16,
+        flexWrap: "wrap",
+        marginBottom: 1,
+        flex: 2,
+    },
+    value: {
+        fontSize: 16,
+        marginBottom: 1,
+        marginLeft:2,
+        flex: 1,
+    },
+    deleteButton: {
+    padding: 5,
+    justifyContent: "center",
+    alignItems: "center"
     }
 
 

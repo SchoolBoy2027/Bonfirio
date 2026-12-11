@@ -27,19 +27,8 @@
  */
 
 import DBWrapper from "../components/lib/DBWrapFirebase";
+import type { ToDoRecord } from "@/model/dbSchema";
 
-type ToDoRecord =
-{
-    id: string;
-    organizer_id: string;
-    event_id: string;
-    user_id: string | null;
-    user_name: string | null;
-    task: string;
-    description: string;
-    dueDate: Date | null;
-    isDone: boolean;
-};
 
 class ToDoAPI
 {

@@ -28,6 +28,8 @@
  * be enforced through application validation and
  * database security rules.
  */
+import UsersAPI from "@/API/UsersAPI";
+import EventsAPI from "@/API/EventsAPI";
 
 export const InvitationModel =
 {
@@ -53,26 +55,29 @@ export const InvitationModel =
               type: "select",
               label: "Event ID",
               required: true,
-              editable: false
+              editable: false,
+              query: EventsAPI.getEventOptions
        },
 
        user_id:
        {
               type: "select",
               label: "Invited User",
-              required: false,
-              editable: false
+              required: true,
+              editable: false,
+              query: UsersAPI.getUserOptions
        },
 
        invited_by:
        {
-              type: "text",
+              type: "select",
               label: "Invited By",
               required: true,
-              editable: false
+              editable: true,
+              query: UsersAPI.getUserOptions
        },
 
-       invitee_email:
+       invitee_email:                     //TODO link this with the above change event.  
        {
               type: "email",
               label: "Invitee Email",

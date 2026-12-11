@@ -30,6 +30,7 @@
  * be enforced through application validation and
  * database security rules.
  */
+import UsersAPI from "@/API/UsersAPI";
 
 export const ExpenseModel =
 {
@@ -56,17 +57,9 @@ export const ExpenseModel =
         type: "select",
         label: "Event ID",
         required: true,
-        editable: false
+        editable: false,
+        hidden: true
     },
-
-    user_id:
-    {
-        type: "select",
-        label: "Paid By",
-        required: true,
-        editable: false
-    },
-
     title:
     {
         type: "text",
@@ -74,7 +67,6 @@ export const ExpenseModel =
         required: true,
         editable: true
     },
-
     description:
     {
         type: "text",
@@ -82,6 +74,23 @@ export const ExpenseModel =
         required: false,
         editable: true,
         maxLength: 255
+    },
+    assigned_to_user_id:
+    {
+        type: "select",
+        label: "Assigned to",
+        required: true,
+        editable: false,
+        query: UsersAPI.getUserOptions
+    },
+
+    user_id:
+    {
+        type: "select",
+        label: "Paid By",
+        required: true,
+        editable: false,
+        query: UsersAPI.getUserOptions
     },
 
     amount:
@@ -99,7 +108,12 @@ export const ExpenseModel =
         label: "Split Type",
         required: true,
         editable: true,
-        defaultValue: 1
+        defaultValue: 1,
+        options:
+        [
+            { value: "1", label: "Single" },
+            { value: "2", label: "Shared" }
+        ]
     },
 
     expense_date:

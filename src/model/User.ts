@@ -34,7 +34,8 @@ export const UserModel =
         type: "text",
         label: "User ID",
         required: false,
-        editable: false
+        editable: false,
+        hidden:true
     },
 
     auth_id:
@@ -42,7 +43,9 @@ export const UserModel =
         type: "text",
         label: "Authentication ID",
         required: false,
-        editable: false
+        editable: false,
+        hidden:true
+
     },
 
     first_name:

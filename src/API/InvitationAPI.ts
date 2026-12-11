@@ -10,12 +10,14 @@
  * and an invited participant.
  *
  * Functions:
- *   getInvitations()   - Retrieves invitations by organizer,
- *                        event, user, or RSVP status.
- *   getInvitation()    - Retrieves a single invitation.
- *   createInvitation() - Creates a new invitation record.
- *   updateInvitation() - Updates an existing invitation record.
- *   deleteInvitation() - Deletes an existing invitation record.
+ *   getInvitations()      - Retrieves invitations by organizer,
+ *                           event, user, or RSVP status.
+ *   getEventInvitations() - Retrieves all invitations for an event.
+ *   getInvitation()       - Retrieves a single invitation.
+ *   createInvitation()    - Creates a new invitation record.
+ *   updateInvitation()    - Updates an existing invitation record.
+ *   deleteInvitation()    - Deletes an existing invitation record.
+ *   getParticipants()     - Retrieves confirmed event participants.
  *
  * RSVP Status:
  *   1 - Pending.
@@ -27,28 +29,21 @@
  *
  * Dependencies:
  *   DBWrapFirebase.ts as DBWrapper
+ *   dbSchema.ts
  *
  * All database operations are performed through DBWrapper.
  */
 
 import DBWrapper from "../components/lib/DBWrapFirebase";
 
-type InvitationRecord =
-{
-    id: string;
-    organizer_id: string;
-    event_id: string;
-    user_id: string | null;
-    invited_by: string;
-    invitee_email: string;
-    rsvp_status: number;
-    sent_date: Date;
-};
+import type { InvitationRecord } from "@/model/dbSchema";
 
 class InvitationAPI
 {
     /**
-     * Retrieve invitations by organizer, event, user,
+     * getInvitations()
+     *
+     * Retrieves invitations by organizer, event, user,
      * RSVP status, or any combination of these filters.
      *
      * Results are sorted by sent_date.
@@ -99,7 +94,30 @@ class InvitationAPI
     }
 
     /**
-     * Retrieve a single invitation by its record ID.
+     * getEventInvitations()
+     *
+     * Retrieves all invitations associated with an event,
+     * regardless of RSVP status.
+     *
+     * @param organizerId Event owner identifier.
+     * @param eventId Associated event identifier.
+     * @returns Array of invitation records.
+     */
+    public static async getEventInvitations(
+        organizerId: string,
+        eventId: string
+    ): Promise<InvitationRecord[]>
+    {
+        return await this.getInvitations(
+            organizerId,
+            eventId
+        );
+    }
+
+    /**
+     * getInvitation()
+     *
+     * Retrieves a single invitation by its record ID.
      *
      * @param organizerId Event owner identifier.
      * @param eventId Associated event identifier.
@@ -125,7 +143,9 @@ class InvitationAPI
     }
 
     /**
-     * Create a new invitation record.
+     * createInvitation()
+     *
+     * Creates a new invitation record.
      *
      * Firebase generates a unique record ID.
      * The initial RSVP status is Pending.
@@ -150,7 +170,9 @@ class InvitationAPI
     }
 
     /**
-     * Update an existing invitation record.
+     * updateInvitation()
+     *
+     * Updates an existing invitation record.
      *
      * @param organizerId Event owner identifier.
      * @param eventId Associated event identifier.
@@ -178,6 +200,7 @@ class InvitationAPI
 
     /**
      * getParticipants()
+     *
      * Retrieves confirmed participants for an event.
      *
      * @param organizerId Event owner identifier.
@@ -198,7 +221,9 @@ class InvitationAPI
     }
 
     /**
-     * Delete an existing invitation record.
+     * deleteInvitation()
+     *
+     * Deletes an existing invitation record.
      *
      * @param organizerId Event owner identifier.
      * @param eventId Associated event identifier.

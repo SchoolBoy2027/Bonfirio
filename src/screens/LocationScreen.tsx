@@ -24,6 +24,7 @@ import type { RootStackParamList } from "../navigation/AppNavigator";
 
 import { testEvents } from "@/data/testData";
 import { EventRecord } from "@/model/dbSchema";
+import LocationsAPI, { type LocationWithOrganizer } from "../API/LocationAPI";
 
 
 
@@ -38,25 +39,14 @@ const LocationScreen = ({ route }: LocationScreenProps) => {
     const { event_id, event_name } = route.params;
 
     const [location, setLocation] =
-        useState<EventRecord | null>(null);
+        useState<LocationWithOrganizer | null>(null);
 
     useEffect(() => {
         const loadLocation = async () => {
-            let locationData: EventRecord | null = null;
+           let locationData: LocationWithOrganizer | null = null;
 
-            if (useTestData) {
-                const foundLocation = testEvents.find((event) => {
-                    return event.event_id === event_id;
-                });
-
-                if (foundLocation) {
-                    locationData = foundLocation;
-                }
-            } else {
-                // Database integration will use LocationsAPI.
-                // locationData =
-                //     await LocationsAPI.getLocation(event_id);
-            }
+            locationData =
+                await LocationsAPI.getLocation(event_id);
 
             setLocation(locationData);
         };

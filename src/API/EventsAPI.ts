@@ -25,6 +25,7 @@
  */
 
 import DBWrapper from "../components/lib/DBWrapFirebase";
+import InvitationAPI from "./InvitationAPI";
 
 type EventRecord =
     {
@@ -73,6 +74,59 @@ class EventsAPI {
         );
 
         return events as unknown as EventWithOrganizer[];
+    }
+
+    /**
+     * getUserEvents()
+     *
+     * Retrieves events organized by the specified user
+     * or events for which the user has a pending or
+     * accepted invitation.
+     *
+     * Declined invitations are excluded unless the
+     * user is the event organizer.
+     *
+     * @param userId Current user's unique identifier.
+     * @returns Array of accessible event records.
+     */
+    public static async getUserEvents(
+        userId: string
+    ): Promise<EventRecord[]>
+    {
+        let records: EventRecord[] = [];
+
+        if (userId)
+        {
+            const events = await this.getEvents();
+
+            const invitations =
+                await InvitationAPI.getInvitations(
+                    "",
+                    "",
+                    userId
+                );
+
+            records = events.filter((event) =>
+            {
+                const isOrganizer =
+                    event.organizer_id === userId;
+
+                const isInvited = invitations.some((invitation) =>
+                {
+                    return (
+                        invitation.event_id === event.event_id &&
+                        (
+                            invitation.rsvp_status === 1 ||
+                            invitation.rsvp_status === 2
+                        )
+                    );
+                });
+
+                return isOrganizer || isInvited;
+            });
+        }
+
+        return records;
     }
 
     /**
@@ -153,6 +207,20 @@ class EventsAPI {
             {
                 event_id: eventId
             }
+        );
+    }
+
+    /**
+     * getEventOptions()
+     *
+     * Retrieves event identifiers and titles for select controls.
+     */
+    public static async getEventOptions()
+    {
+        return await DBWrapper.selectOptions(
+            "events",
+            "event_id",
+            "title"
         );
     }
 }

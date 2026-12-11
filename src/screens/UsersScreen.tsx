@@ -14,7 +14,7 @@
  * - Supports deletion with confirmation.
  * - Delegates card generation to UserList.
  * - Delegates form rendering to UserForm.
- * - Supports local test data and Firebase integration.
+ * - Uses Firebase for persistent user records.
  *
  * Database:
  * UsersAPI -> DBWrapper -> Firebase
@@ -26,10 +26,12 @@ import {
     Alert,
     Pressable,
     Text,
-    View
+    View,
+   ScrollView
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 
-import DateUtils from "@/components/lib/DateUtils";
+import ContactsWrapper from "@/components/lib/ContactsWrapper";
 import CardDeck from "@/components/lib/CardDeck";
 
 import UserList from "@/components/User/Output/UserList";
@@ -39,18 +41,12 @@ import UsersAPI from "../API/UsersAPI";
 
 import appStyles from "@/constants/appStyles";
 
-import { testUsers } from "@/data/testData";
-
 import type { UserRecord } from "@/model/dbSchema";
-
-// Set to false when connecting to the database.
-const useTestData: boolean = false;
 
 /**
  * UsersScreen
  *
- * Displays and manages user records using either
- * local test data or Firebase.
+ * Displays and manages user records using Firebase.
  *
  * Supports manual user creation, contact-based
  * user creation, modification, and deletion.
@@ -83,8 +79,7 @@ const UsersScreen = () =>
     /**
      * loadUsers
      *
-     * Loads user records from local test data
-     * or Firebase through UsersAPI.
+     * Loads user records from Firebase through UsersAPI.
      *
      * @returns Promise<void>
      */
@@ -94,15 +89,8 @@ const UsersScreen = () =>
 
         try
         {
-            if (useTestData)
-            {
-                userData = [...testUsers];
-            }
-            else
-            {
-                userData =
-                    await UsersAPI.getUsers() as unknown as UserRecord[];
-            }
+            userData =
+                await UsersAPI.getUsers() as unknown as UserRecord[];
 
             setUsers(userData);
 
@@ -209,35 +197,20 @@ const UsersScreen = () =>
     {
         try
         {
-            let selectedContact:
-                Record<string, string> | undefined;
+            const contact = await ContactsWrapper.selectContact();
 
-            // TODO: Use ContactsWrapper to request
-            // permission to access device contacts.
-
-            // TODO: Display the device contact picker
-            // and retrieve the selected contact.
-
-            // TODO: Map the selected contact to:
-            // first_name
-            // last_name
-            // nickname
-            // email
-            // phone
-
-            // TODO: Assign the mapped values to
-            // selectedContact.
-
-            if (selectedContact)
+            if (contact)
             {
+                const selectedContact: Record<string, string> =
+                {
+                    first_name: contact.firstName || "",
+                    last_name: contact.lastName || "",
+                    nickname: contact.nickname || contact.firstName || "",
+                    email: contact.emails?.[0]?.email || "",
+                    phone: contact.phoneNumbers?.[0]?.number || ""
+                };
+
                 handleContactSelected(selectedContact);
-            }
-            else
-            {
-                Alert.alert(
-                    "Contacts",
-                    "Contact selection will be available in a future update."
-                );
             }
         }
         catch (error)
@@ -275,8 +248,6 @@ const UsersScreen = () =>
      * Supports manual entry, imported contacts,
      * and modification of existing users.
      *
-     * Supports local test data and Firebase.
-     *
      * @param values Validated user form values.
      * @returns Promise<void>
      */
@@ -297,41 +268,10 @@ const UsersScreen = () =>
         {
             if (selectedUser)
             {
-                if (useTestData)
-                {
-                    const updatedUser: UserRecord =
-                    {
-                        ...selectedUser,
-                        ...userValues
-                    };
-
-                    setUsers((previousUsers) =>
-                    {
-                        return previousUsers.map((user) =>
-                        {
-                            let updatedRecord = user;
-
-                            if (
-                                user.user_id ===
-                                updatedUser.user_id
-                            )
-                            {
-                                updatedRecord = updatedUser;
-                            }
-
-                            return updatedRecord;
-                        });
-                    });
-                }
-                else
-                {
-                    await UsersAPI.updateUser(
-                        selectedUser.user_id,
-                        userValues
-                    );
-
-                    await loadUsers();
-                }
+                await UsersAPI.updateUser(
+                    selectedUser.user_id,
+                    userValues
+                );
             }
             else
             {
@@ -341,34 +281,10 @@ const UsersScreen = () =>
                     auth_id: null
                 };
 
-                if (useTestData)
-                {
-                    const newUser: UserRecord =
-                    {
-                        user_id: String(
-                            DateUtils.currentTimestamp()
-                        ),
-                        ...newUserValues
-                    };
-
-                    setUsers((previousUsers) =>
-                    {
-                        return [
-                            ...previousUsers,
-                            newUser
-                        ];
-                    });
-                }
-                else
-                {
-                    await UsersAPI.createUser(
-                        newUserValues
-                    );
-
-                    await loadUsers();
-                }
+                await UsersAPI.createUser(newUserValues);
             }
 
+            await loadUsers();
             handleCancel();
         }
         catch (error)
@@ -385,8 +301,7 @@ const UsersScreen = () =>
     /**
      * deleteUser
      *
-     * Deletes the specified user record using
-     * local test data or Firebase.
+     * Deletes the specified user record using Firebase.
      *
      * @param userId User identifier.
      * @returns Promise<void>
@@ -397,23 +312,14 @@ const UsersScreen = () =>
     {
         try
         {
-            if (useTestData)
-            {
-                setUsers((previousUsers) =>
-                {
-                    return previousUsers.filter((user) =>
-                    {
-                        return user.user_id !== userId;
-                    });
-                });
-            }
-            else
-            {
-                await UsersAPI.deleteUser(userId);
+            await UsersAPI.deleteUser(userId);
 
-                await loadUsers();
-            }
+            Alert.alert(
+                "Success",
+                "User deleted from your life, but they didn't die!"
+            );
 
+            await loadUsers();
             handleCancel();
         }
         catch (error)
@@ -445,7 +351,7 @@ const UsersScreen = () =>
         if (user)
         {
             Alert.alert(
-                "Delete User",
+                "You sure about this?",
                 `Delete ${user.first_name} ${user.last_name}?`,
                 [
                     {
@@ -492,14 +398,24 @@ const UsersScreen = () =>
 
     return (
         <View style={appStyles.container}>
-
-            <Text style={appStyles.sectionTitle}>
-                Users
-            </Text>
-
+               <View style={appStyles.titleRow}>
+                <Text style={appStyles.sectionTitle}>
+                    Bonfire Buddy List
+                </Text>
+                 <Pressable
+                    onPress={handleCancel}
+                    style={appStyles.cancelX}
+                    accessibilityLabel="Cancel"
+                >
+                    <Ionicons
+                        name="close"
+                        size={36}
+                        color="#275640"
+                    />
+                    </Pressable>
+            </View>
             {showForm && (
-                <View>
-
+                <ScrollView>
                     <UserForm
                         user={selectedUser}
                         contactValues={contactValues}
@@ -507,17 +423,9 @@ const UsersScreen = () =>
                         onDelete={handleDelete}
                     />
 
-                    <Pressable
-                        style={appStyles.toggleButton}
-                        onPress={handleCancel}
-                    >
-                        <Text style={appStyles.toggleText}>
-                            Cancel
-                        </Text>
-                    </Pressable>
-
-                </View>
-            )}
+ 
+                </ScrollView>
+            )}  
 
             {!showForm && (
                 <>
@@ -541,7 +449,7 @@ const UsersScreen = () =>
                         onPress={handleAddUser}
                     >
                         <Text style={appStyles.addButtonText}>
-                            + Add User
+                            Add User
                         </Text>
                     </Pressable>
 

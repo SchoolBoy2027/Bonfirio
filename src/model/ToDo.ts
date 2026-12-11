@@ -25,7 +25,7 @@
  * be enforced through application validation and
  * database security rules.
  */
-
+import UsersAPI from "@/API/UsersAPI";
 export const ToDoModel =
 {
     id:
@@ -57,21 +57,12 @@ export const ToDoModel =
 
     user_id:
     {
-        type: "text",
-        label: "Assigned To",
-        required: false,
-        editable: true,
-        hidden: true
-    },
-
-    user_name:
-    {
-        type: "text",
+        type: "select",
         label: "Lucky Person",
         required: false,
-        editable: false
+        editable: true,
+        query: UsersAPI.getUserOptions
     },
-
     task:
     {
         type: "text",
@@ -104,7 +95,6 @@ export const ToDoModel =
         required: false,
         editable: true,
         defaultValue: false,
-        
         hidden: true
     }
 };

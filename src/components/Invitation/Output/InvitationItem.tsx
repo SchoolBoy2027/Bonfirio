@@ -4,33 +4,22 @@
  * Location: components/Invitation/Output/
  *
  * Description:
- * Displays an individual event invitation with
- * Going and Decline RSVP checkboxes and associated
- * event information.
+ * Displays an individual invitation in a horizontal
+ * layout with RSVP checkboxes on the left and
+ * invitation information on the right.
  *
  * Features:
- * - Displays event name.
- * - Displays event start and end dates.
- * - Displays event location and address.
- * - Displays Going and Decline checkboxes.
- * - Positions both checkboxes on the left.
- * - Maintains mutually exclusive RSVP selections.
+ * - Displays event or invitee information.
+ * - Maintains consistent horizontal card layout.
+ * - Displays RSVP checkboxes for all invitations.
+ * - Enables RSVP changes only for the invited user.
  * - Derives checkbox states from rsvp_status.
- * - Delegates RSVP updates to the parent component.
+ * - Delegates RSVP updates through callbacks.
  *
  * RSVP Status:
  * - 1: Pending
  * - 2: Going
  * - 3: Declined
- *
- * Props:
- * - invitation: Invitation record to display.
- * - event_name: Associated event name.
- * - start_date: Event start date.
- * - end_date: Event end date.
- * - location_name: Event location name.
- * - address: Event location address.
- * - onRSVP: Required callback for changing RSVP status.
  */
 
 import React from "react";
@@ -45,16 +34,15 @@ import { Ionicons } from "@expo/vector-icons";
 
 import DateUtils from "../../lib/DateUtils";
 
-import styles from "../../../constants/ExpenseItem";
+import styles from "../../../constants/appStyles";
 
 import type { InvitationRecord } from "@/model/dbSchema";
 
 /**
  * InvitationItemProps
  *
- * Defines the properties and callback function
- * required to display an individual invitation
- * and its associated event information.
+ * Defines the properties required to display
+ * an individual invitation.
  */
 interface InvitationItemProps
 {
@@ -64,17 +52,17 @@ interface InvitationItemProps
     end_date: Date;
     location_name: string | null;
     address: string | null;
+    invitee_name: string;
+    canRSVP: boolean;
+    showInvitee: boolean;
     onRSVP: (rsvpStatus: number) => void;
 }
 
 /**
  * InvitationItem
  *
- * Displays the event name, dates, location, and
- * RSVP checkboxes associated with an invitation.
- *
- * Checkbox states are determined directly from
- * the invitation's rsvp_status property.
+ * Displays invitation information and RSVP controls
+ * using a consistent horizontal layout.
  *
  * @param props Invitation item properties.
  * @returns React Native invitation card component.
@@ -86,6 +74,9 @@ const InvitationItem = ({
     end_date,
     location_name,
     address,
+    invitee_name,
+    canRSVP,
+    showInvitee,
     onRSVP
 }: InvitationItemProps) =>
 {
@@ -120,36 +111,51 @@ const InvitationItem = ({
     }
 
     /**
-     * handleGoing
+     * handleGoing()
      *
-     * Requests an RSVP status update indicating
-     * that the invited user will attend the event.
+     * Updates the invitation RSVP status to Going.
      *
      * @returns void
      */
     const handleGoing = (): void =>
     {
-        onRSVP(2);
+        if (canRSVP)
+        {
+            onRSVP(2);
+        }
     };
 
     /**
-     * handleDecline
+     * handleDecline()
      *
-     * Requests an RSVP status update indicating
-     * that the invited user will not attend the event.
+     * Updates the invitation RSVP status to Declined.
      *
      * @returns void
      */
     const handleDecline = (): void =>
     {
-        onRSVP(3);
+        if (canRSVP)
+        {
+            onRSVP(3);
+        }
     };
-
+    /*
+        console.log(
+            "InvitationItem Render:",
+            invitee_name,
+            invitation.rsvp_status,
+            goingIcon,
+            declineIcon
+        );
+*/
     return (
         <View
             style={[
                 styles.container,
-                styles.horizontalContainer
+                styles.horizontalContainer,
+                {
+                    backgroundColor: "#FFFFFF"
+                }
             ]}
         >
 
@@ -157,10 +163,12 @@ const InvitationItem = ({
 
             <Pressable
                 onPress={handleGoing}
+                disabled={!canRSVP}
                 accessibilityRole="checkbox"
                 accessibilityLabel="Going"
                 accessibilityState={{
-                    checked: invitation.rsvp_status === 2
+                    checked: invitation.rsvp_status === 2,
+                    disabled: !canRSVP
                 }}
                 style={{
                     padding: 8,
@@ -181,10 +189,12 @@ const InvitationItem = ({
 
             <Pressable
                 onPress={handleDecline}
+                disabled={!canRSVP}
                 accessibilityRole="checkbox"
                 accessibilityLabel="Decline"
                 accessibilityState={{
-                    checked: invitation.rsvp_status === 3
+                    checked: invitation.rsvp_status === 3,
+                    disabled: !canRSVP
                 }}
                 style={{
                     padding: 8,
@@ -201,72 +211,72 @@ const InvitationItem = ({
 
             </Pressable>
 
-            {/* Event information */}
+            {/* Invitation information */}
 
             <View
                 style={[
                     styles.descriptionField,
                     {
                         flex: 1,
-                        alignItems: "center"
+                        alignItems: "flex-start"
                     }
                 ]}
             >
 
-                {/* Event name */}
+                {/* Invitee information */}
 
-                <Text
-                    style={[
-                        styles.description,
-                        styles.horizontalValue,
-                        {
-                            textAlign: "center"
-                        }
-                    ]}
-                >
-                    {event_name}
-                </Text>
-
-                {/* Event start date */}
-
-                <Text style={styles.description}>
-                    From: {startDate}
-                </Text>
-
-                {/* Event end date */}
-
-                <Text style={styles.description}>
-                    To: {endDate}
-                </Text>
-
-                {/* Event location */}
-
-                {locationName !== "" && (
+                {showInvitee && (
                     <Text
                         style={[
                             styles.description,
+                            styles.horizontalValue,
                             {
-                                textAlign: "center"
+                                textAlign: "left"
                             }
                         ]}
                     >
-                        {locationName}
+                        {invitee_name}
                     </Text>
                 )}
 
-                {/* Event address */}
+                {/* Event information */}
 
-                {address && (
-                    <Text
-                        style={[
-                            styles.description,
-                            {
-                                textAlign: "center"
-                            }
-                        ]}
-                    >
-                        {address}
-                    </Text>
+                {!showInvitee && (
+                    <>
+
+                        <Text
+                            style={[
+                                styles.description,
+                                styles.horizontalValue,
+                                {
+                                    textAlign: "left"
+                                }
+                            ]}
+                        >
+                            {event_name}
+                        </Text>
+
+                        <Text style={styles.description}>
+                            From: {startDate}
+                        </Text>
+
+                        <Text style={styles.description}>
+                            To: {endDate}
+                        </Text>
+
+                        {locationName !== "" && (
+                            <Text style={styles.description}>
+                                {locationName}
+                            </Text>
+                        )}
+
+                        {address && (
+                            <Text style={styles.description}>
+                                {address}
+                            </Text>
+                        )}
+
+                    </>
                 )}
 
             </View>

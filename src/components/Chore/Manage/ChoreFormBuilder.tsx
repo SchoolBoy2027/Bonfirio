@@ -28,7 +28,7 @@ import FormBuilder, {
 } from "../../lib/FormBuilder";
 
 import { ChoreModel } from "../../../model/Chore";
-
+import { Text, View } from "react-native";
 /**
  * ChoreFormBuilderProps
  *
@@ -40,6 +40,7 @@ interface ChoreFormBuilderProps
     initialValues?: Record<string, string>;
     submitButtonText?: string;
     onSubmit: (values: Record<string, string>) => void;
+    canEdit?: boolean;
 }
 
 /**
@@ -60,7 +61,8 @@ interface ChoreFormBuilderProps
 const ChoreFormBuilder = ({
     initialValues = {},
     submitButtonText = "Submit",
-    onSubmit
+    onSubmit,
+     canEdit = true
 }: ChoreFormBuilderProps) =>
 {
     /**
@@ -78,17 +80,37 @@ const ChoreFormBuilder = ({
         }
     );
 
-    // TODO: Populate assigned-user selection options
-    // using participants associated with the event.
+    // TODO: Populate participants associated with the event.
 
-    return (
-        <FormBuilder
-            inputs={inputs}
-            initialValues={initialValues}
-            submitButtonText={submitButtonText}
-            onSubmit={onSubmit}
-        />
-    );
+return (
+    <View>
+        {canEdit && (
+            <FormBuilder
+                inputs={inputs}
+                initialValues={initialValues}
+                submitButtonText={submitButtonText}
+                onSubmit={onSubmit}
+            />
+        )}
+
+        {!canEdit && (
+            <View>
+                {inputs.filter((input) =>
+                {
+                    return !input.hidden;
+                }).map((input) =>
+                {
+                    return (
+                        <View key={input.name}>
+                            <Text>{input.label}</Text>
+                            <Text>{initialValues[input.name] || ""}</Text>
+                        </View>
+                    );
+                })}
+            </View>
+        )}
+    </View>
+);
 };
 
 export default ChoreFormBuilder;

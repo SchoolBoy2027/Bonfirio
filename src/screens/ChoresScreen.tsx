@@ -16,7 +16,7 @@
  * - Supports assigned users and due dates.
  * - Loads user records for assigned-user name resolution.
  * - Delegates filtering and sorting to ChoreList.
- * - Supports test data and Firebase integration.
+ * - Uses Firebase for persistent storage.
  *
  * Database:
  * ChoresAPI -> DBWrapper -> Firebase
@@ -36,6 +36,7 @@ import type { RootStackParamList } from "../navigation/AppNavigator";
 
 import DateUtils from "@/components/lib/DateUtils";
 import CardDeck from "@/components/lib/CardDeck";
+import StateMachine, { AppState } from "@/components/lib/StateMachine";
 
 import ChoreList from "@/components/Chore/Output/ChoreList";
 import ChoreForm from "@/components/Chore/Manage/ChoreForm";
@@ -45,12 +46,6 @@ import EventsAPI from "../API/EventsAPI";
 import UsersAPI from "../API/UsersAPI";
 
 import appStyles from "@/constants/appStyles";
-
-import {
-    testEvents,
-    testChores,
-    testUsers
-} from "@/data/testData";
 
 import type {
     EventRecord,
@@ -67,9 +62,6 @@ import type {
 type ChoresScreenProps =
     NativeStackScreenProps<RootStackParamList, "ChoresScreen">;
 
-// Set to false when connecting to the database.
-const useTestData: boolean = false;
-
 /**
  * ChoresScreen
  *
@@ -84,11 +76,13 @@ const useTestData: boolean = false;
  */
 const ChoresScreen = ({ route }: ChoresScreenProps) =>
 {
-    const { event_id, event_name, user_id } = route.params;
+    const { event_id, event_name, user_id, isOrganizer } = route.params;
 
-    const hasEvent = Boolean(
-        event_id && event_id !== "None"
-    );
+    const appState = StateMachine.getState(user_id, event_id, isOrganizer);
+    const hasEvent = appState !== AppState.Mine;
+
+    const [completionFilter, setCompletionFilter] =
+        useState<"Incomplete" | "Completed" | "All">("Incomplete");
 
     const [chores, setChores] =
         useState<EventChoreRecord[]>([]);
@@ -105,6 +99,13 @@ const ChoresScreen = ({ route }: ChoresScreenProps) =>
     const [selectedChore, setSelectedChore] =
         useState<EventChoreRecord | undefined>(undefined);
 
+    let canEdit = hasEvent;
+
+    if (appState === AppState.Mine && selectedChore)
+    {
+        canEdit = selectedChore.organizer_id === user_id;
+    }
+
     /**
      * Reloads chore records when the selected event
      * or current user changes.
@@ -112,7 +113,7 @@ const ChoresScreen = ({ route }: ChoresScreenProps) =>
     useEffect(() =>
     {
         loadChores();
-    }, [event_id, user_id]);
+    }, [event_id, user_id, appState]);
 
     /**
      * loadChores
@@ -132,8 +133,6 @@ const ChoresScreen = ({ route }: ChoresScreenProps) =>
      * Also loads user records for assigned-user
      * name resolution.
      *
-     * Supports both local test data and Firebase.
-     *
      * @returns Promise<void>
      */
     const loadChores = async (): Promise<void> =>
@@ -144,61 +143,25 @@ const ChoresScreen = ({ route }: ChoresScreenProps) =>
 
         try
         {
-            if (useTestData)
+            userData =
+                await UsersAPI.getUsers() as unknown as UserRecord[];
+
+            if (hasEvent && event_id)
             {
-                userData = testUsers;
+                event = await EventsAPI.getEvent(event_id);
 
-                if (hasEvent)
+                if (event)
                 {
-                    event = testEvents.find((record) =>
-                    {
-                        return record.event_id === event_id;
-                    }) ?? null;
-
-                    if (event)
-                    {
-                        const eventOrganizerId =
-                            event.organizer_id;
-
-                        choreData = testChores.filter((chore) =>
-                        {
-                            return (
-                                chore.event_id === event_id &&
-                                chore.organizer_id === eventOrganizerId
-                            );
-                        });
-                    }
-                }
-                else if (user_id)
-                {
-                    choreData = testChores.filter((chore) =>
-                    {
-                        return chore.user_id === user_id;
-                    });
+                    choreData = await ChoresAPI.getChores(
+                        event.organizer_id,
+                        event_id
+                    );
                 }
             }
-            else
+            else if (user_id)
             {
-                userData =
-                    await UsersAPI.getUsers() as unknown as UserRecord[];
-
-                if (hasEvent && event_id)
-                {
-                    event = await EventsAPI.getEvent(event_id);
-
-                    if (event)
-                    {
-                        choreData = await ChoresAPI.getChores(
-                            event.organizer_id,
-                            event_id
-                        );
-                    }
-                }
-                else if (user_id)
-                {
-                    choreData =
-                        await ChoresAPI.getUserChores(user_id);
-                }
+                choreData =
+                    await ChoresAPI.getUserChores(user_id);
             }
 
             setOrganizerId(event?.organizer_id ?? "");
@@ -277,20 +240,6 @@ const ChoresScreen = ({ route }: ChoresScreenProps) =>
             setSelectedChore(undefined);
             setShowForm(true);
         }
-        else if (!hasEvent)
-        {
-            // TODO: Display a list of events in which
-            // the current user is participating or organizing.
-            //
-            // TODO: Allow the user to select an event
-            // and initialize ChoreForm using the selected
-            // event_id and organizer_id.
-
-            Alert.alert(
-                "Select Event",
-                "Event selection will be available in a future update."
-            );
-        }
         else
         {
             Alert.alert(
@@ -323,8 +272,6 @@ const ChoresScreen = ({ route }: ChoresScreenProps) =>
      * Converts date and Boolean form values into their
      * corresponding database field types.
      *
-     * Supports both local test data and Firebase.
-     *
      * @param values Validated chore form values.
      * @returns Promise<void>
      */
@@ -346,47 +293,21 @@ const ChoresScreen = ({ route }: ChoresScreenProps) =>
             description: values.description || null,
             user_id: values.user_id || null,
             due_date: dueDate,
-            isDone: values.isDone === "true"
+            isDone: selectedChore?.isDone ?? false
         };
 
         try
         {
             if (selectedChore)
             {
-                if (useTestData)
-                {
-                    const updatedChore: EventChoreRecord =
-                    {
-                        ...selectedChore,
-                        ...choreValues
-                    };
+                await ChoresAPI.updateChore(
+                    selectedChore.organizer_id,
+                    selectedChore.event_id,
+                    selectedChore.id,
+                    choreValues
+                );
 
-                    setChores((previousChores) =>
-                    {
-                        return previousChores.map((chore) =>
-                        {
-                            let record = chore;
-
-                            if (chore.id === updatedChore.id)
-                            {
-                                record = updatedChore;
-                            }
-
-                            return record;
-                        });
-                    });
-                }
-                else
-                {
-                    await ChoresAPI.updateChore(
-                        selectedChore.organizer_id,
-                        selectedChore.event_id,
-                        selectedChore.id,
-                        choreValues
-                    );
-
-                    await loadChores();
-                }
+                await loadChores();
             }
             else if (hasEvent && event_id && organizerId)
             {
@@ -397,27 +318,11 @@ const ChoresScreen = ({ route }: ChoresScreenProps) =>
                     ...choreValues
                 };
 
-                if (useTestData)
-                {
-                    const newChore: EventChoreRecord =
-                    {
-                        id: String(DateUtils.currentTimestamp()),
-                        ...newChoreValues
-                    };
+                await ChoresAPI.createChore(
+                    newChoreValues
+                );
 
-                    setChores((previousChores) =>
-                    {
-                        return [...previousChores, newChore];
-                    });
-                }
-                else
-                {
-                    await ChoresAPI.createChore(
-                        newChoreValues
-                    );
-
-                    await loadChores();
-                }
+                await loadChores();
             }
             else
             {
@@ -445,8 +350,6 @@ const ChoresScreen = ({ route }: ChoresScreenProps) =>
      * Receives the requested Boolean status from
      * the checkbox displayed by ChoreItem.
      *
-     * Supports both local test data and Firebase.
-     *
      * @param choreId Chore record identifier.
      * @param isDone Requested completion status.
      * @returns Promise<void>
@@ -462,40 +365,16 @@ const ChoresScreen = ({ route }: ChoresScreenProps) =>
         {
             if (chore)
             {
-                if (useTestData)
-                {
-                    setChores((previousChores) =>
+                await ChoresAPI.updateChore(
+                    chore.organizer_id,
+                    chore.event_id,
+                    chore.id,
                     {
-                        return previousChores.map((record) =>
-                        {
-                            let updatedRecord = record;
+                        isDone: isDone
+                    }
+                );
 
-                            if (record.id === choreId)
-                            {
-                                updatedRecord =
-                                {
-                                    ...record,
-                                    isDone: isDone
-                                };
-                            }
-
-                            return updatedRecord;
-                        });
-                    });
-                }
-                else
-                {
-                    await ChoresAPI.updateChore(
-                        chore.organizer_id,
-                        chore.event_id,
-                        chore.id,
-                        {
-                            isDone: isDone
-                        }
-                    );
-
-                    await loadChores();
-                }
+                await loadChores();
             }
         }
         catch (error)
@@ -518,8 +397,6 @@ const ChoresScreen = ({ route }: ChoresScreenProps) =>
      * Deletes a chore record using its organizer,
      * event, and chore identifiers.
      *
-     * Supports both local test data and Firebase.
-     *
      * Refreshes the chore list following successful
      * database deletion.
      *
@@ -536,26 +413,13 @@ const ChoresScreen = ({ route }: ChoresScreenProps) =>
         {
             if (chore)
             {
-                if (useTestData)
-                {
-                    setChores((previousChores) =>
-                    {
-                        return previousChores.filter((record) =>
-                        {
-                            return record.id !== choreId;
-                        });
-                    });
-                }
-                else
-                {
-                    await ChoresAPI.deleteChore(
-                        chore.organizer_id,
-                        chore.event_id,
-                        chore.id
-                    );
+                await ChoresAPI.deleteChore(
+                    chore.organizer_id,
+                    chore.event_id,
+                    chore.id
+                );
 
-                    await loadChores();
-                }
+                await loadChores();
 
                 handleCancel();
             }
@@ -572,6 +436,43 @@ const ChoresScreen = ({ route }: ChoresScreenProps) =>
     };
 
     /**
+     * handleToggleFilter
+     *
+     * Cycles through incomplete, completed, and all chores.
+     */
+    const handleToggleFilter = (): void =>
+    {
+        switch (completionFilter)
+        {
+            case "Incomplete":
+                setCompletionFilter("Completed");
+                break;
+            case "Completed":
+                setCompletionFilter("All");
+                break;
+            case "All":
+                setCompletionFilter("Incomplete");
+                break;
+        }
+    };
+
+    const filteredChores = chores.filter((chore) =>
+    {
+        let includeChore = true;
+
+        if (completionFilter === "Incomplete" && chore.isDone)
+        {
+            includeChore = false;
+        }
+        else if (completionFilter === "Completed" && !chore.isDone)
+        {
+            includeChore = false;
+        }
+
+        return includeChore;
+    });
+
+    /**
      * Generates chore cards according to the current
      * user and optional event identifier.
      *
@@ -582,7 +483,7 @@ const ChoresScreen = ({ route }: ChoresScreenProps) =>
     {
         user_id: user_id ?? "",
         event_id: event_id,
-        chores: chores,
+        chores: filteredChores,
         users: users,
         onCardPress: handleChorePress,
         onComplete: handleComplete,
@@ -642,6 +543,7 @@ const ChoresScreen = ({ route }: ChoresScreenProps) =>
                         user_id={user_id ?? ""}
                         chore={selectedChore}
                         onSubmit={handleSubmit}
+                        canEdit={canEdit}
                         onDelete={handleDelete}
                     />
 
@@ -659,6 +561,15 @@ const ChoresScreen = ({ route }: ChoresScreenProps) =>
 
             {!showForm && (
                 <>
+                    <Pressable
+                        style={appStyles.toggleButton}
+                        onPress={handleToggleFilter}
+                    >
+                        <Text style={appStyles.toggleText}>
+                            {completionFilter}
+                        </Text>
+                    </Pressable>
+
                     {cards.length > 0 && (
                         <CardDeck
                             cards={cards}
@@ -672,14 +583,16 @@ const ChoresScreen = ({ route }: ChoresScreenProps) =>
                         </Text>
                     )}
 
-                    <Pressable
-                        style={appStyles.addButton}
-                        onPress={handleAddChore}
-                    >
-                        <Text style={appStyles.addButtonText}>
-                            + Add Chore
-                        </Text>
-                    </Pressable>
+                    {hasEvent && (
+                        <Pressable
+                            style={appStyles.addButton}
+                            onPress={handleAddChore}
+                        >
+                            <Text style={appStyles.addButtonText}>
+                                + Add Chore
+                            </Text>
+                        </Pressable>
+                    )}
                 </>
             )}
 

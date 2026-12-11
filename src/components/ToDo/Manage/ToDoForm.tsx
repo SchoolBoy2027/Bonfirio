@@ -44,6 +44,7 @@ interface ToDoFormProps
     event_id: string;
     user_id: string;
     todo?: ToDoRecord;
+    canEdit: boolean;
     onSubmit?: (values: Record<string, string>) => void;
     onDelete?: (todoId: string) => void;
 }
@@ -69,6 +70,7 @@ const ToDoForm = ({
     event_id,
     user_id,
     todo,
+    canEdit,
     onSubmit,
     onDelete
 }: ToDoFormProps) =>
@@ -121,7 +123,7 @@ const ToDoForm = ({
         values: Record<string, string>
     ): void =>
     {
-        if (onSubmit)
+        if (canEdit && onSubmit)
         {
             onSubmit(values);
         }
@@ -137,7 +139,7 @@ const ToDoForm = ({
      */
     const handleDelete = (): void =>
     {
-        if (todo && onDelete)
+        if (canEdit && todo && onDelete)
         {
             onDelete(todo.id);
         }
@@ -152,10 +154,11 @@ const ToDoForm = ({
             <ToDoFormBuilder
                 initialValues={initialValues}
                 submitButtonText={submitButtonText}
+                canEdit={canEdit}
                 onSubmit={handleSubmit}
             />
 
-            {todo && (
+            {canEdit && todo && (
                 <Pressable
                     onPress={handleDelete}
                     style={{

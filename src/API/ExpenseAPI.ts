@@ -27,19 +27,8 @@
  */
 
 import DBWrapper from "../components/lib/DBWrapFirebase";
-
-type ExpenseRecord =
-{
-    id: string;
-    organizer_id: string;
-    event_id: string;
-    user_id: string;
-    title: string;
-    description: string | null;
-    amount: number;
-    split_type: number;
-    expense_date: Date;
-};
+import EventsAPI from "./EventsAPI";
+import type { EventExpenseRecord } from "@/model/dbSchema";
 
 class ExpenseAPI
 {
@@ -50,7 +39,7 @@ class ExpenseAPI
     public static async getExpenses(
         organizerId: string,
         eventId: string
-    ): Promise<ExpenseRecord[]>
+    ): Promise<EventExpenseRecord[]>
     {
         const expenses = await DBWrapper.select(
             "expenses",
@@ -62,7 +51,7 @@ class ExpenseAPI
             true
         );
 
-        return expenses as unknown as ExpenseRecord[];
+        return expenses as unknown as EventExpenseRecord[];
     }
 
     /**
@@ -72,7 +61,7 @@ class ExpenseAPI
         organizerId: string,
         eventId: string,
         expenseId: string
-    ): Promise<ExpenseRecord | null>
+    ): Promise<EventExpenseRecord | null>
     {
         const expenses = await DBWrapper.select(
             "expenses",
@@ -83,7 +72,7 @@ class ExpenseAPI
             }
         );
 
-        return (expenses[0] as unknown as ExpenseRecord) ?? null;
+        return (expenses[0] as unknown as EventExpenseRecord) ?? null;
     }
 
     /**
@@ -92,7 +81,7 @@ class ExpenseAPI
      * Firebase generates a unique record ID.
      */
     public static async createExpense(
-        values: Omit<ExpenseRecord, "id">
+        values: Omit<EventExpenseRecord, "id">
     )
     {
         return await DBWrapper.insert(
@@ -108,7 +97,7 @@ class ExpenseAPI
         organizerId: string,
         eventId: string,
         expenseId: string,
-        values: Partial<Omit<ExpenseRecord, "id" | "organizer_id" | "event_id">>
+        values: Partial<Omit<EventExpenseRecord, "id" | "organizer_id" | "event_id">>
     )
     {
         return await DBWrapper.update(
@@ -142,24 +131,43 @@ class ExpenseAPI
     }
 
     /**
-     * Retrieves all expenses associated with a user,
-     * regardless of the associated event.
+     * Retrieves expenses assigned to the current user
+     * or unassigned expenses for events in which the
+     * current user is participating or organizing.
      *
      * @param userId User identifier.
-     * @returns Expense records associated with the user.
+     * @returns Expense records available to the user.
      */
     public static async getUserExpenses(
         userId: string
-    ): Promise<ExpenseRecord[]>
+    ): Promise<EventExpenseRecord[]>
     {
-        const records = await DBWrapper.select(
-            "expenses",
-            {
-                user_id: userId
-            }
-        );
+        let records: EventExpenseRecord[] = [];
 
-        return records as ExpenseRecord[];
+        if (userId)
+        {
+            const events = await EventsAPI.getUserEvents(userId);
+
+            for (const event of events)
+            {
+                const expenses = await this.getExpenses(
+                    event.organizer_id,
+                    event.event_id
+                );
+
+                const filteredExpenses = expenses.filter((expense) =>
+                {
+                    return (
+                        !expense.assigned_to_user_id ||
+                        expense.assigned_to_user_id === userId
+                    );
+                });
+
+                records.push(...filteredExpenses);
+            }
+        }
+
+        return records;
     }
 }
 

@@ -166,9 +166,10 @@ export interface EventExpenseRecord
     id: string;
     organizer_id: UserRecord["user_id"];
     event_id: EventRecord["event_id"];
-    user_id: UserRecord["user_id"];
+    user_id: UserRecord["user_id"];         //paid by
     title: string;
     description: string | null;
+    assigned_to_user_id: string | null;     //assigned to
     amount: number;
     split_type: number;
     expense_date: Date;

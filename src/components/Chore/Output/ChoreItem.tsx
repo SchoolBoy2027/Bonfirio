@@ -37,7 +37,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import DateUtils from "../../lib/DateUtils";
 
-import styles from "../../../constants/ExpenseItem";
+import styles from "../../../constants/appStyles";
 
 import type { EventChoreRecord } from "@/model/dbSchema";
 

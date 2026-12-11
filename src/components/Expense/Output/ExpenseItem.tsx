@@ -17,7 +17,7 @@ import React from "react";
 import { View, Text, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
-import styles from "../../../constants/ExpenseItem";
+import styles from "../../../constants/appStyles";
 import DateUtils from "../../lib/DateUtils";
 import { EventExpenseRecord } from "@/model/dbSchema";
 

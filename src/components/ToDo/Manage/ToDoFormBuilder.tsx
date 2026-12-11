@@ -37,6 +37,7 @@ import { ToDoModel } from "../../../model/ToDo";
 interface ToDoFormBuilderProps {
     initialValues?: Record<string, string>;
     submitButtonText?: string;
+    canEdit?: boolean;
     onSubmit: (values: Record<string, string>) => void;
 }
 
@@ -58,6 +59,7 @@ interface ToDoFormBuilderProps {
 const ToDoFormBuilder = ({
     initialValues = {},
     submitButtonText = "Submit",
+    canEdit = true,
     onSubmit
 }: ToDoFormBuilderProps) => {
     /**
@@ -76,6 +78,8 @@ const ToDoFormBuilder = ({
 
     // TODO: Populate assigned-user selection options
     // using participants associated with the event.
+    // TODO: Implement canEdit using FormBuilder's future
+    // readOnly input property when canEdit is false.
 
     return (
         <FormBuilder

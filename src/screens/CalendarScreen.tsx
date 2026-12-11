@@ -18,14 +18,14 @@
  * - Uses DateUtils for date operations.
  */
 
-import { useState, useEffect } from "react";
-import EventsAPI from "../API/EventsAPI";
+import { useEffect, useState } from "react";
 import {
     FlatList,
     Pressable,
     Text,
     View
 } from "react-native";
+import EventsAPI from "../API/EventsAPI";
 import { calendarSelectedDate } from "../constants/appStyles";
 
 import { Calendar, type DateData } from "react-native-calendars";
@@ -47,41 +47,36 @@ import type { CalendarScreenProps } from "../navigation/AppNavigator";
 const useTestData: boolean = false;
 
 
-const CalendarScreen = ({ navigation }: CalendarScreenProps) => {
+const CalendarScreen = ({ navigation, route }: CalendarScreenProps) => {
+    const { user_id } = route.params;
 
     const [selectedDate, setSelectedDate] =
         useState<string>(DateUtils.currentDate());
 
     const [events, setEvents] =
         useState<EventRecord[]>([]);
-        
-    useEffect(() =>
-    {
+
+    useEffect(() => {
         loadEvents();
     }, []);
 
     /**
      * Load events from local test data or the database.
      */
-    const loadEvents = async () =>
-    {
-        try
-        {
-            if (useTestData)
-            {
+    const loadEvents = async () => {
+        try {
+            if (useTestData) {
                 setEvents(testEvents);
             }
-            else
-            {
-                const records = await EventsAPI.getEvents();
+            else {
+                const records = await EventsAPI.getUserEvents(user_id);
 
                 console.log("Start date:", records[0]?.start_date);
                 console.log("End date:", records[0]?.end_date);
                 setEvents(records);
             }
         }
-        catch (error)
-        {
+        catch (error) {
             console.error("Error loading events:", error);
         }
     };
@@ -139,71 +134,87 @@ const CalendarScreen = ({ navigation }: CalendarScreenProps) => {
         setSelectedDate(DateUtils.currentDate());
     };
 
-    const handleEventPress = (event: EventRecord) => {
-        const eventId = event.event_id;
+    let isOrganizer = false;
 
-        //   console.log("Event Press:", eventId);
-
-        /*     navigation.navigate("ExpensesScreen", {
-                 event_id: eventId
-             }); */
+    const handleEventPress = (event: EventRecord): void =>
+    {
+        if (event && event.organizer_id === user_id)
+        {
+            navigation.navigate("EventsScreen",
+            {
+                user_id: user_id,
+                editEventId: event.event_id
+            });
+        }
     };
 
     const handleExpensePress = (event: EventRecord) => {
         navigation.navigate("ExpensesScreen", {
-            event_id: event.event_id,
+            event_id: event.event_id ?? "None",
             event_name: event.title ?? "None",
-            isOrganizer: false
+            isOrganizer: event.organizer_id === user_id,
+            user_id: user_id
 
         });
     };
 
     const handleChoresPress = (event: EventRecord) => {
         navigation.navigate("ChoresScreen", {
-            event_id: event.event_id,
+            event_id: event.event_id ?? "None",
             event_name: event.title ?? "None",
-            isOrganizer: false
+            isOrganizer: event.organizer_id === user_id,
+            user_id: user_id
         });
     };
 
     const handleListPress = () => {
         navigation.navigate("EventsScreen", {
-            user_id: testUsers[0].user_id
+            user_id: user_id
         });
     };
 
     const handleParticipantsPress = (event: EventRecord) => {
         navigation.navigate("InvitationsScreen", {
-            event_id: event.event_id,
+            event_id: event.event_id ?? "None",
             event_name: event.title ?? "None",
-            isOrganizer: false
-
+            isOrganizer: event.organizer_id === user_id,
+            user_id: user_id
 
         });
     };
 
     const handleLocationPress = (event: EventRecord) => {
         navigation.navigate("LocationScreen", {
-            event_id: event.event_id,
+            event_id: event.event_id ?? "None",
             event_name: event.title ?? "None",
-            isOrganizer: false
-
+            isOrganizer: event.organizer_id === user_id,
+            user_id: user_id
 
         });
     };
     const handleToDoPress = (event: EventRecord) => {
         navigation.navigate("ToDoScreen", {
-            event_id: event.event_id,
+            event_id: event.event_id ?? "None",
             event_name: event.title ?? "None",
-            isOrganizer: false
-
+            isOrganizer: event.organizer_id === user_id,
+            user_id: user_id
 
         });
     };
 
-    const handleCreateEvent = () => {
-        console.log("Create Event");
-        // Navigate to Create Event screen later.
+    /**
+     * handleCreateEvent()
+     *
+     * Opens EventsScreen directly in event creation mode.
+     *
+     * @returns void
+     */
+    const handleCreateEvent = (): void => {
+        navigation.navigate("EventsScreen",
+            {
+                user_id: user_id,
+                addEvent: true
+            });
     };
 
     return (

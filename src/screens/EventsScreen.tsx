@@ -10,11 +10,11 @@
  * - Uses EventForm for adding and updating events.
  * - Supports event deletion.
  * - Displays events organized by the current user.
- * - Displays events accepted through invitations.
+ * - Displays events with pending or accepted invitations.
  * - Excludes events that ended before the current date.
  * - Sorts events by start date, ascending.
  * - Provides navigation to associated event activities.
- * - Supports local test data and database integration.
+ * - Uses live Firebase data.
  *
  * Database:
  * EventsAPI -> DBWrapper -> Firebase
@@ -24,11 +24,14 @@ import { useEffect, useState } from "react";
 
 
 import {
+    Alert,
     Pressable,
     Text,
-    View,ScrollView
+    View,
+    ScrollView
 } from "react-native";
 
+import { Ionicons } from "@expo/vector-icons";
 import CardDeck from "@/components/lib/CardDeck";
 import DateUtils from "@/components/lib/DateUtils";
 
@@ -40,13 +43,7 @@ import InvitationAPI from "../API/InvitationAPI";
 import UsersAPI from "../API/UsersAPI";
 
 import appStyles from "@/constants/appStyles";
-import { Ionicons } from "@expo/vector-icons";
 
-import {
-    testEvents,
-    testInvitations,
-    testUsers
-} from "@/data/testData";
 
 import type {
     EventRecord,
@@ -60,9 +57,6 @@ import type { RootStackParamList } from "../navigation/AppNavigator";
 type EventsScreenProps =
     NativeStackScreenProps<RootStackParamList, "EventsScreen">;
 
-// Set to false when connecting to the database.
-const useTestData: boolean = false;
-
 /**
  * EventsScreen
  *
@@ -73,7 +67,7 @@ const useTestData: boolean = false;
  */
 const EventsScreen = ({ navigation, route }: EventsScreenProps) =>
 {
-    const { user_id } = route.params;
+    const { user_id, addEvent, editEventId } = route.params;
 
     const [events, setEvents] =
         useState<EventRecord[]>([]);
@@ -85,7 +79,7 @@ const EventsScreen = ({ navigation, route }: EventsScreenProps) =>
         useState<UserRecord[]>([]);
 
     const [showForm, setShowForm] =
-        useState<boolean>(false);
+        useState<boolean>(addEvent === true);
 
     const [selectedEvent, setSelectedEvent] =
         useState<EventRecord | undefined>(undefined);
@@ -95,10 +89,42 @@ const EventsScreen = ({ navigation, route }: EventsScreenProps) =>
         loadEvents();
     }, [user_id]);
 
+
+    useEffect(() =>
+    {
+        if (addEvent)
+        {
+            handleAddEvent();
+
+            navigation.setParams(
+            {
+                addEvent: false
+            });
+        }
+    }, [addEvent]);
+
+    useEffect(() =>
+    {
+        if (editEventId && events.length > 0)
+        {
+            const event = getEvent(editEventId);
+
+            if (event && event.organizer_id === user_id)
+            {
+                handleEditEvent(editEventId);
+
+                navigation.setParams(
+                {
+                    editEventId: undefined
+                });
+            }
+        }
+    }, [editEventId, events]);
+
     /**
      * Loads events, invitations, and users.
      *
-     * EventList determines which events are associated
+     * EventsAPI determines which events are associated
      * with the current user.
      */
     const loadEvents = async () =>
@@ -109,22 +135,13 @@ const EventsScreen = ({ navigation, route }: EventsScreenProps) =>
 
         try
         {
-            if (useTestData)
-            {
-                eventData = testEvents;
-                invitationData = testInvitations;
-                userData = testUsers;
-            }
-            else
-            {
-                eventData = await EventsAPI.getEvents();
+            eventData = await EventsAPI.getUserEvents(user_id);
 
-                invitationData =
-                    await InvitationAPI.getInvitations();
+            invitationData =
+                await InvitationAPI.getInvitations();
 
-                userData =
-                    await UsersAPI.getUsers() as unknown as UserRecord[];
-            }
+            userData =
+                await UsersAPI.getUsers() as unknown as UserRecord[];
 
             setEvents(eventData);
             setInvitations(invitationData);
@@ -183,14 +200,23 @@ const EventsScreen = ({ navigation, route }: EventsScreenProps) =>
         return event;
     };
 
-    /**
-     * Handles event card selection.
+   /**
+     * handleEventPress()
+     *
+     * Opens the event editing form when the current
+     * user is the event organizer.
      *
      * @param eventId Event identifier.
+     * @returns void
      */
-    const handleEventPress = (eventId: string) =>
+    const handleEventPress = (eventId: string): void =>
     {
-        handleExpensePress(eventId);
+        const event = getEvent(eventId);
+
+        if (event && event.organizer_id === user_id)
+        {
+            handleEditEvent(eventId);
+        }
     };
 
     /**
@@ -234,7 +260,7 @@ const EventsScreen = ({ navigation, route }: EventsScreenProps) =>
      */
     const handleSubmit = async (
         values: Record<string, string>
-    ) =>
+    ): Promise<void> =>
     {
         let latitude: number | null = null;
         let longitude: number | null = null;
@@ -264,62 +290,11 @@ const EventsScreen = ({ navigation, route }: EventsScreenProps) =>
             event_type: values.event_type || "None"
         };
 
-        if (useTestData)
+        try
         {
             if (selectedEvent)
             {
-                const updatedEvent: EventRecord =
-                {
-                    ...selectedEvent,
-                    ...eventValues
-                };
-
-                setEvents((previousEvents) =>
-                {
-                    return previousEvents.map((event) =>
-                    {
-                        let record = event;
-
-                        if (event.event_id === updatedEvent.event_id)
-                        {
-                            record = updatedEvent;
-                        }
-
-                        return record;
-                    });
-                });
-            }
-            else
-            {
-                const newEvent: EventRecord =
-                {
-                    event_id: String(DateUtils.currentTimestamp()),
-                    organizer_id: user_id,
-                    ...eventValues,
-                    created_at: DateUtils.timestampToDate(
-                        DateUtils.currentTimestamp()
-                    )
-                };
-
-                setEvents((previousEvents) =>
-                {
-                    return [...previousEvents, newEvent];
-                });
-            }
-
-            handleCancel();
-        }
-        else
-        {
-            if (selectedEvent)
-            {
-                // await EventsAPI.updateEvent(
-                //     selectedEvent.event_id,
-                //     eventValues
-                // );
-
-                console.log(
-                    "Update Event:",
+                await EventsAPI.updateEvent(
                     selectedEvent.event_id,
                     eventValues
                 );
@@ -335,13 +310,17 @@ const EventsScreen = ({ navigation, route }: EventsScreenProps) =>
                     )
                 };
 
-                // await EventsAPI.createEvent(newEventValues);
-
-                console.log("Create Event:", newEventValues);
+                await EventsAPI.createEvent(newEventValues);
             }
 
-            // await loadEvents();
-            // handleCancel();
+            await loadEvents();
+
+            handleCancel();
+        }
+        catch (error)
+        {
+            console.error("Error saving event:", error);
+            Alert.alert("Error", "Unable to save event.");
         }
     };
 
@@ -350,27 +329,20 @@ const EventsScreen = ({ navigation, route }: EventsScreenProps) =>
      *
      * @param eventId Event identifier.
      */
-    const handleDeleteEvent = async (eventId: string) =>
+    const handleDeleteEvent = async (eventId: string): Promise<void> =>
     {
-        if (useTestData)
+        try
         {
-            setEvents((previousEvents) =>
-            {
-                return previousEvents.filter((event) =>
-                {
-                    return event.event_id !== eventId;
-                });
-            });
+            await EventsAPI.deleteEvent(eventId);
+
+            await loadEvents();
 
             handleCancel();
         }
-        else
+        catch (error)
         {
-            // await EventsAPI.deleteEvent(eventId);
-            // await loadEvents();
-            // handleCancel();
-
-            console.log("Delete Event:", eventId);
+            console.error("Error deleting event:", error);
+            Alert.alert("Error", "Unable to delete event.");
         }
     };
 

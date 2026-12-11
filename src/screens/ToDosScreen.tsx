@@ -15,7 +15,8 @@
  * - Updates ToDo completion status.
  * - Supports assigned users and due dates.
  * - Delegates filtering and sorting to ToDoList.
- * - Supports test data and Firebase integration.
+ * - Uses Firebase and StateMachine.
+ * - Supports completion and due-date filters.
  *
  * Database:
  * ToDoAPI -> DBWrapper -> Firebase
@@ -30,12 +31,14 @@ import {
     View
 } from "react-native";
 
+
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../navigation/AppNavigator";
 import { Ionicons } from "@expo/vector-icons";
 
 import DateUtils from "@/components/lib/DateUtils";
 import CardDeck from "@/components/lib/CardDeck";
+import StateMachine, { AppState } from "@/components/lib/StateMachine";
 
 import ToDoList from "@/components/ToDo/Output/ToDoList";
 import ToDoForm from "@/components/ToDo/Manage/ToDoForm";
@@ -45,12 +48,6 @@ import EventsAPI from "../API/EventsAPI";
 import UsersAPI from "../API/UsersAPI";
 
 import appStyles from "@/constants/appStyles";
-
-import {
-    testEvents,
-    testToDos,
-    testUsers
-} from "@/data/testData";
 
 import type {
     EventRecord,
@@ -67,9 +64,6 @@ import type {
 type ToDosScreenProps =
     NativeStackScreenProps<RootStackParamList, "ToDoScreen">;
 
-// Set to false when connecting to the database.
-const useTestData: boolean = false;
-
 /**
  * ToDosScreen
  *
@@ -84,11 +78,16 @@ const useTestData: boolean = false;
  */
 const ToDosScreen = ({ route }: ToDosScreenProps) =>
 {
-    const { event_id, event_name, user_id } = route.params;
+    const { event_id, event_name, user_id, isOrganizer } = route.params;
 
-    const hasEvent = Boolean(
-        event_id && event_id !== "None"
-    );
+    const appState = StateMachine.getState(user_id, event_id, isOrganizer);
+    const hasEvent = appState !== AppState.Mine;
+
+    const [completionFilter, setCompletionFilter] =
+        useState<"Incomplete" | "Completed" | "All">("Incomplete");
+
+    const [dateFilter, setDateFilter] =
+        useState<"Today" | "Next 7 Days" | "Next 30 Days" | "All">("Next 7 Days");
 
     const [todos, setToDos] =
         useState<ToDoRecord[]>([]);
@@ -112,7 +111,7 @@ const ToDosScreen = ({ route }: ToDosScreenProps) =>
     useEffect(() =>
     {
         loadToDos();
-    }, [event_id, user_id]);
+    }, [event_id, user_id, appState]);
 
     /**
      * loadToDos
@@ -129,8 +128,6 @@ const ToDosScreen = ({ route }: ToDosScreenProps) =>
      * ToDoList determines which records are displayed
      * according to the user's organizer status.
      *
-     * Supports both local test data and Firebase.
-     *
      * @returns Promise<void>
      */
     const loadToDos = async (): Promise<void> =>
@@ -141,61 +138,25 @@ const ToDosScreen = ({ route }: ToDosScreenProps) =>
 
         try
         {
-            if (useTestData)
+            userData =
+                await UsersAPI.getUsers() as unknown as UserRecord[];
+
+            if (hasEvent && event_id)
             {
-                userData = testUsers;
+                event = await EventsAPI.getEvent(event_id);
 
-                if (hasEvent)
+                if (event)
                 {
-                    event = testEvents.find((record) =>
-                    {
-                        return record.event_id === event_id;
-                    }) ?? null;
-
-                    if (event)
-                    {
-                        const eventOrganizerId =
-                            event.organizer_id;
-
-                        todoData = testToDos.filter((todo) =>
-                        {
-                            return (
-                                todo.event_id === event_id &&
-                                todo.organizer_id === eventOrganizerId
-                            );
-                        });
-                    }
-                }
-                else if (user_id)
-                {
-                    todoData = testToDos.filter((todo) =>
-                    {
-                        return todo.user_id === user_id;
-                    });
+                    todoData = await ToDoAPI.getToDos(
+                        event.organizer_id,
+                        event_id
+                    );
                 }
             }
-            else
+            else if (user_id)
             {
-                userData =
-                    await UsersAPI.getUsers() as unknown as UserRecord[];
-
-                if (hasEvent && event_id)
-                {
-                    event = await EventsAPI.getEvent(event_id);
-
-                    if (event)
-                    {
-                        todoData = await ToDoAPI.getToDos(
-                            event.organizer_id,
-                            event_id
-                        );
-                    }
-                }
-                else if (user_id)
-                {
-                    todoData =
-                        await ToDoAPI.getUserToDos(user_id);
-                }
+                todoData =
+                    await ToDoAPI.getUserToDos(user_id);
             }
 
             setOrganizerId(event?.organizer_id ?? "");
@@ -305,20 +266,6 @@ const ToDosScreen = ({ route }: ToDosScreenProps) =>
             setSelectedToDo(undefined);
             setShowForm(true);
         }
-        else if (!hasEvent)
-        {
-            // TODO: Display a list of events in which
-            // the current user is participating or organizing.
-            //
-            // TODO: Allow the user to select an event
-            // and initialize ToDoForm using the selected
-            // event_id and organizer_id.
-
-            Alert.alert(
-                "Select Event",
-                "Event selection will be available in a future update."
-            );
-        }
         else
         {
             Alert.alert(
@@ -354,8 +301,6 @@ const ToDosScreen = ({ route }: ToDosScreenProps) =>
      * Resolves the assigned user's nickname using
      * the existing user records.
      *
-     * Supports both local test data and Firebase.
-     *
      * @param values Validated ToDo form values.
      * @returns Promise<void>
      */
@@ -380,47 +325,26 @@ const ToDosScreen = ({ route }: ToDosScreenProps) =>
             user_id: assignedUserId,
             user_name: getUserName(assignedUserId),
             dueDate: dueDate,
-            isDone: values.isDone === "true"
+            isDone: selectedToDo?.isDone ?? false
         };
 
         try
         {
             if (selectedToDo)
             {
-                if (useTestData)
+                if (!canModifyToDo(selectedToDo))
                 {
-                    const updatedToDo: ToDoRecord =
-                    {
-                        ...selectedToDo,
-                        ...todoValues
-                    };
-
-                    setToDos((previousToDos) =>
-                    {
-                        return previousToDos.map((todo) =>
-                        {
-                            let record = todo;
-
-                            if (todo.id === updatedToDo.id)
-                            {
-                                record = updatedToDo;
-                            }
-
-                            return record;
-                        });
-                    });
+                    throw new Error("Only the organizer may modify this ToDo in Mine.");
                 }
-                else
-                {
-                    await ToDoAPI.updateToDo(
-                        selectedToDo.organizer_id,
-                        selectedToDo.event_id,
-                        selectedToDo.id,
-                        todoValues
-                    );
 
-                    await loadToDos();
-                }
+                await ToDoAPI.updateToDo(
+                    selectedToDo.organizer_id,
+                    selectedToDo.event_id,
+                    selectedToDo.id,
+                    todoValues
+                );
+
+                await loadToDos();
             }
             else if (hasEvent && event_id && organizerId)
             {
@@ -431,27 +355,11 @@ const ToDosScreen = ({ route }: ToDosScreenProps) =>
                     ...todoValues
                 };
 
-                if (useTestData)
-                {
-                    const newToDo: ToDoRecord =
-                    {
-                        id: String(DateUtils.currentTimestamp()),
-                        ...newToDoValues
-                    };
+                await ToDoAPI.createToDo(
+                    newToDoValues
+                );
 
-                    setToDos((previousToDos) =>
-                    {
-                        return [...previousToDos, newToDo];
-                    });
-                }
-                else
-                {
-                    await ToDoAPI.createToDo(
-                        newToDoValues
-                    );
-
-                    await loadToDos();
-                }
+                await loadToDos();
             }
             else
             {
@@ -479,8 +387,6 @@ const ToDosScreen = ({ route }: ToDosScreenProps) =>
      * Receives the requested Boolean status from
      * the checkbox displayed by ToDoItem.
      *
-     * Supports both local test data and Firebase.
-     *
      * @param todoId ToDo record identifier.
      * @param isDone Requested completion status.
      * @returns Promise<void>
@@ -496,40 +402,16 @@ const ToDosScreen = ({ route }: ToDosScreenProps) =>
         {
             if (todo)
             {
-                if (useTestData)
-                {
-                    setToDos((previousToDos) =>
+                await ToDoAPI.updateToDo(
+                    todo.organizer_id,
+                    todo.event_id,
+                    todo.id,
                     {
-                        return previousToDos.map((record) =>
-                        {
-                            let updatedRecord = record;
+                        isDone: isDone
+                    }
+                );
 
-                            if (record.id === todoId)
-                            {
-                                updatedRecord =
-                                {
-                                    ...record,
-                                    isDone: isDone
-                                };
-                            }
-
-                            return updatedRecord;
-                        });
-                    });
-                }
-                else
-                {
-                    await ToDoAPI.updateToDo(
-                        todo.organizer_id,
-                        todo.event_id,
-                        todo.id,
-                        {
-                            isDone: isDone
-                        }
-                    );
-
-                    await loadToDos();
-                }
+                await loadToDos();
             }
         }
         catch (error)
@@ -552,8 +434,6 @@ const ToDosScreen = ({ route }: ToDosScreenProps) =>
      * Deletes a ToDo record using its organizer,
      * event, and ToDo identifiers.
      *
-     * Supports both local test data and Firebase.
-     *
      * Refreshes the ToDo list following successful
      * database deletion.
      *
@@ -568,28 +448,15 @@ const ToDosScreen = ({ route }: ToDosScreenProps) =>
 
         try
         {
-            if (todo)
+            if (todo && canModifyToDo(todo))
             {
-                if (useTestData)
-                {
-                    setToDos((previousToDos) =>
-                    {
-                        return previousToDos.filter((record) =>
-                        {
-                            return record.id !== todoId;
-                        });
-                    });
-                }
-                else
-                {
-                    await ToDoAPI.deleteToDo(
-                        todo.organizer_id,
-                        todo.event_id,
-                        todo.id
-                    );
+                await ToDoAPI.deleteToDo(
+                    todo.organizer_id,
+                    todo.event_id,
+                    todo.id
+                );
 
-                    await loadToDos();
-                }
+                await loadToDos();
 
                 handleCancel();
             }
@@ -606,6 +473,86 @@ const ToDosScreen = ({ route }: ToDosScreenProps) =>
     };
 
     /**
+     * Determines whether a record may be modified in the current state.
+     */
+    const canModifyToDo = (todo: ToDoRecord): boolean =>
+    {
+        return hasEvent || Boolean(user_id && todo.organizer_id === user_id);
+    };
+
+    let canEdit = hasEvent;
+
+    if (selectedToDo)
+    {
+        canEdit = canModifyToDo(selectedToDo);
+    }
+
+    /** Cycles the completion filter. */
+    const handleToggleFilter = (): void =>
+    {
+        switch (completionFilter)
+        {
+            case "Incomplete": setCompletionFilter("Completed"); break;
+            case "Completed": setCompletionFilter("All"); break;
+            case "All": setCompletionFilter("Incomplete"); break;
+        }
+    };
+
+    /** Cycles the independent due-date filter. */
+    const handleToggleDateFilter = (): void =>
+    {
+        switch (dateFilter)
+        {
+            case "Today": setDateFilter("Next 7 Days"); break;
+            case "Next 7 Days": setDateFilter("Next 30 Days"); break;
+            case "Next 30 Days": setDateFilter("All"); break;
+            case "All": setDateFilter("Today"); break;
+        }
+    };
+
+    const today = DateUtils.stringToDate(DateUtils.currentDate());
+    const endDate = DateUtils.copyDate(today);
+
+    if (dateFilter === "Next 7 Days")
+    {
+        endDate.setDate(endDate.getDate() + 7);
+    }
+    else if (dateFilter === "Next 30 Days")
+    {
+        endDate.setDate(endDate.getDate() + 30);
+    }
+
+    endDate.setHours(23, 59, 59, 999);
+
+    const filteredToDos = todos.filter((todo) =>
+    {
+        let include = true;
+
+        if (completionFilter === "Incomplete" && todo.isDone)
+        {
+            include = false;
+        }
+        else if (completionFilter === "Completed" && !todo.isDone)
+        {
+            include = false;
+        }
+
+        if (dateFilter !== "All")
+        {
+            if (!todo.dueDate || todo.dueDate > endDate)
+            {
+                include = false;
+            }
+            else if (todo.isDone && todo.dueDate < today)
+            {
+                include = false;
+            }
+        }
+
+        return include;
+    });
+
+    /**
      * Generates ToDo cards according to the current
      * user and optional event identifier.
      *
@@ -615,7 +562,7 @@ const ToDosScreen = ({ route }: ToDosScreenProps) =>
     {
         user_id: user_id ?? "",
         event_id: event_id,
-        todos: todos,
+        todos: filteredToDos,
         onCardPress: handleToDoPress,
         onComplete: handleComplete,
         onDelete: handleDelete
@@ -652,8 +599,7 @@ const ToDosScreen = ({ route }: ToDosScreenProps) =>
     // TODO: Populate assigned-user selection options
     // using participants associated with the event.
 
-    // TODO: Implement permissions for creating,
-    // modifying, assigning, and deleting ToDo records.
+    // TODO: Hide per-record delete controls in ToDoList when modification is not permitted.
 
     // TODO: Display the associated event name
     // when viewing ToDos across multiple events.
@@ -686,6 +632,7 @@ const ToDosScreen = ({ route }: ToDosScreenProps) =>
                         event_id={formEventId}
                         user_id={user_id ?? ""}
                         todo={selectedToDo}
+                        canEdit={canEdit}
                         onSubmit={handleSubmit}
                         onDelete={handleDelete}
                     />
@@ -697,6 +644,14 @@ const ToDosScreen = ({ route }: ToDosScreenProps) =>
 
             {!showForm && (
                 <>
+                    <Pressable style={appStyles.toggleButton} onPress={handleToggleFilter}>
+                        <Text style={appStyles.toggleText}>{completionFilter}</Text>
+                    </Pressable>
+
+                    <Pressable style={appStyles.toggleButton} onPress={handleToggleDateFilter}>
+                        <Text style={appStyles.toggleText}>{dateFilter}</Text>
+                    </Pressable>
+
                     {cards.length > 0 && (
                         <CardDeck
                             cards={cards}
@@ -710,14 +665,16 @@ const ToDosScreen = ({ route }: ToDosScreenProps) =>
                         </Text>
                     )}
 
-                    <Pressable
-                        style={appStyles.addButton}
-                        onPress={handleAddToDo}
-                    >
-                        <Text style={appStyles.addButtonText}>
-                            + Add ToDo
-                        </Text>
-                    </Pressable>
+                    {hasEvent && (
+                        <Pressable
+                            style={appStyles.addButton}
+                            onPress={handleAddToDo}
+                        >
+                            <Text style={appStyles.addButtonText}>
+                                + Add ToDo
+                            </Text>
+                        </Pressable>
+                    )}
                 </>
             )}
 

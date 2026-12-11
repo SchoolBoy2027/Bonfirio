@@ -46,6 +46,7 @@ interface ChoreFormProps
     chore?: EventChoreRecord;
     onSubmit?: (values: Record<string, string>) => void;
     onDelete?: (choreId: string) => void;
+    canEdit: boolean;
 }
 
 /**
@@ -69,6 +70,7 @@ const ChoreForm = ({
     event_id,
     user_id,
     chore,
+    canEdit,
     onSubmit,
     onDelete
 }: ChoreFormProps) =>
@@ -120,7 +122,7 @@ const ChoreForm = ({
         values: Record<string, string>
     ): void =>
     {
-        if (onSubmit)
+        if (canEdit && onSubmit)
         {
             onSubmit(values);
         }
@@ -136,7 +138,7 @@ const ChoreForm = ({
      */
     const handleDelete = (): void =>
     {
-        if (chore && onDelete)
+        if (canEdit && chore && onDelete)
         {
             onDelete(chore.id);
         }
@@ -152,9 +154,10 @@ const ChoreForm = ({
                 initialValues={initialValues}
                 submitButtonText={submitButtonText}
                 onSubmit={handleSubmit}
+                canEdit={canEdit}
             />
 
-            {chore && (
+            {canEdit && chore && (
                 <Pressable
                     onPress={handleDelete}
                     style={{

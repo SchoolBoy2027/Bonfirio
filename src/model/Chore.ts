@@ -22,6 +22,7 @@
  * be enforced through application validation and
  * database security rules.
  */
+import UsersAPI from "@/API/UsersAPI";
 
 export const ChoreModel =
 {
@@ -59,6 +60,7 @@ export const ChoreModel =
         label: "Assigned To",
         required: false,
         editable: true,
+        query: UsersAPI.getUserOptions
     },
 
     title:
@@ -92,7 +94,8 @@ export const ChoreModel =
         label: "Completed",
         required: false,
         editable: true,
-        defaultValue: false
+        defaultValue: false,
+        hidden:true
     }
 };
 

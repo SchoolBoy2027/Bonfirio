@@ -3,19 +3,23 @@
  * Project: BonFirio
  *
  * Description:
- * Displays and manages invitations associated with
- * the current user and optional selected event.
+ * Displays and manages invitations according to
+ * the current application state.
+ *
+ * Application States:
+ * - Mine: Invitations addressed to the current user.
+ * - Event: All invitations for the selected event.
+ * - Organizer: Management of event invitations.
  *
  * Features:
- * - Supports optional event_id.
- * - Displays invitations addressed to the current user.
- * - Displays event names, dates, and locations.
- * - Supports Going and Decline RSVP responses.
- * - Supports creation of new invitations.
+ * - Uses the shared application StateMachine.
+ * - Displays invitations and associated event information.
+ * - Displays all invitees when an event is selected.
+ * - Restricts RSVP updates to the invited user.
+ * - Supports invitation creation in organizer mode.
  * - Resolves registered users by email address.
  * - Delegates card generation to InvitationList.
  * - Delegates form rendering to InvitationForm.
- * - Supports local test data and Firebase integration.
  *
  * Database:
  * InvitationAPI -> DBWrapper -> Firebase
@@ -27,14 +31,21 @@ import {
     Alert,
     Pressable,
     Text,
-    View
+    View,
+    ScrollView
 } from "react-native";
+
+import { Ionicons } from "@expo/vector-icons";
 
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../navigation/AppNavigator";
 
 import DateUtils from "@/components/lib/DateUtils";
 import CardDeck from "@/components/lib/CardDeck";
+
+import StateMachine, {
+    AppState
+} from "@/components/lib/StateMachine";
 
 import InvitationList from "@/components/Invitation/Output/InvitationList";
 import InvitationForm from "@/components/Invitation/Manage/InvitationForm";
@@ -44,12 +55,6 @@ import EventsAPI from "../API/EventsAPI";
 import UsersAPI from "../API/UsersAPI";
 
 import appStyles from "@/constants/appStyles";
-
-import {
-    testInvitations,
-    testEvents,
-    testUsers
-} from "@/data/testData";
 
 import type {
     InvitationRecord,
@@ -69,17 +74,11 @@ type InvitationsScreenProps =
         "InvitationsScreen"
     >;
 
-// Set to false when connecting to the database.
-const useTestData: boolean = false;
-
 /**
  * InvitationsScreen
  *
- * Displays invitations addressed to the current user
- * across all events or for a selected event.
- *
- * Supports invitation creation and RSVP updates
- * using either local test data or Firebase.
+ * Displays and manages invitations according to
+ * the current application state.
  *
  * @param props Navigation screen properties.
  * @returns React Native invitations screen component.
@@ -91,11 +90,14 @@ const InvitationsScreen = ({
     const {
         event_id,
         event_name,
-        user_id
+        user_id,
+        isOrganizer
     } = route.params;
 
-    const hasEvent = Boolean(
-        event_id && event_id !== "None"
+    const appState = StateMachine.getState(
+        user_id,
+        event_id,
+        isOrganizer
     );
 
     const [invitations, setInvitations] =
@@ -113,110 +115,94 @@ const InvitationsScreen = ({
     const [showForm, setShowForm] =
         useState<boolean>(false);
 
+    /*
+     * Determines whether the current user can
+     * create invitations for the selected event.
+     */
+    const canAddInvitation = Boolean(
+        appState === AppState.Organizer &&
+        event_id &&
+        organizerId &&
+        user_id &&
+        organizerId === user_id
+    );
+
     /**
      * Reloads invitation records when the current
-     * user or selected event changes.
+     * navigation context changes.
      */
     useEffect(() =>
     {
+        setShowForm(false);
         loadInvitations();
-    }, [event_id, user_id]);
+
+    }, [event_id, user_id, appState]);
 
     /**
-     * loadInvitations
+     * loadInvitations()
      *
      * Loads invitation, event, and user records
-     * according to the current navigation context.
+     * from Firebase according to the application state.
      *
-     * When an event identifier is supplied, loads
-     * invitations associated with the selected event.
+     * Mine:
+     * Loads invitations addressed to the current user.
      *
-     * Otherwise, loads invitations addressed to
-     * the current user across all events.
-     *
-     * Supports local test data and Firebase.
+     * Event and Organizer:
+     * Loads all invitations associated with the
+     * selected event.
      *
      * @returns Promise<void>
      */
     const loadInvitations = async (): Promise<void> =>
     {
         let invitationData: InvitationRecord[] = [];
-        let eventData: EventRecord[] = [];
-        let userData: UserRecord[] = [];
-
         let event: EventRecord | null = null;
 
         try
         {
-            if (useTestData)
+            const eventData =
+                await EventsAPI.getEvents();
+
+            const userData =
+                await UsersAPI.getUsers() as unknown as UserRecord[];
+
+            switch (appState)
             {
-                eventData = testEvents;
-                userData = testUsers;
+                case AppState.Mine:
 
-                if (hasEvent)
-                {
-                    event = testEvents.find((record) =>
-                    {
-                        return record.event_id === event_id;
-                    }) ?? null;
-
-                    if (event)
-                    {
-                        const eventOrganizerId =
-                            event.organizer_id;
-
-                        invitationData =
-                            testInvitations.filter((invitation) =>
-                            {
-                                return (
-                                    invitation.event_id === event_id &&
-                                    invitation.organizer_id === eventOrganizerId
-                                );
-                            });
-                    }
-                }
-                else if (user_id)
-                {
-                    invitationData =
-                        testInvitations.filter((invitation) =>
-                        {
-                            console.log("invitations"+ user_id);
-                            return invitation.user_id === user_id;
-                        });
-                }
-            }
-            else
-            {
-                eventData = await EventsAPI.getEvents();
-
-                userData =
-                    await UsersAPI.getUsers() as unknown as UserRecord[];
-
-                if (hasEvent && event_id)
-                {
-                    event = eventData.find((record) =>
-                    {
-                        return record.event_id === event_id;
-                    }) ?? null;
-
-                    if (event)
+                    if (user_id)
                     {
                         invitationData =
                             await InvitationAPI.getInvitations(
-                                event.organizer_id,
-                                event_id
+                                "",
+                                "",
+                                user_id
                             );
                     }
-                }
-                else if (user_id)
-                {
-                    invitationData =
-                        await InvitationAPI.getInvitations(
-                            "",
-                            "",
-                            user_id
-                        );
-                }
+
+                    break;
+
+                case AppState.Event:
+                case AppState.Organizer:
+
+                    if (event_id)
+                    {
+                        event = eventData.find((record) =>
+                        {
+                            return record.event_id === event_id;
+                        }) ?? null;
+
+                        if (event)
+                        {
+                            invitationData =
+                                await InvitationAPI.getInvitations(
+                                    event.organizer_id,
+                                    event_id
+                                );
+                        }
+                    }
+
+                    break;
             }
 
             setOrganizerId(event?.organizer_id ?? "");
@@ -224,9 +210,11 @@ const InvitationsScreen = ({
             setEvents(eventData);
             setUsers(userData);
 
+            console.log("Application State:", appState);
             console.log("Current User:", user_id);
             console.log("Event ID:", event_id);
             console.log("Organizer ID:", event?.organizer_id);
+
             console.log(
                 "Invitations Loaded:",
                 invitationData.length
@@ -247,7 +235,7 @@ const InvitationsScreen = ({
     };
 
     /**
-     * getInvitation
+     * getInvitation()
      *
      * Retrieves an invitation record from the
      * currently loaded collection.
@@ -268,7 +256,7 @@ const InvitationsScreen = ({
     };
 
     /**
-     * getInviteeUserId
+     * getInviteeUserId()
      *
      * Resolves a registered user's identifier
      * using their email address.
@@ -305,44 +293,32 @@ const InvitationsScreen = ({
     };
 
     /**
-     * handleAddInvitation
+     * handleAddInvitation()
      *
      * Opens InvitationForm for creating an
      * invitation associated with the selected event.
+     *
+     * Available only in organizer mode.
      *
      * @returns void
      */
     const handleAddInvitation = (): void =>
     {
-        if (hasEvent && organizerId && user_id)
+        if (canAddInvitation)
         {
             setShowForm(true);
-        }
-        else if (!hasEvent)
-        {
-            // TODO: Display a list of events in which
-            // the current user is participating or organizing.
-            //
-            // TODO: Allow the user to select an event
-            // and initialize InvitationForm using the
-            // selected event_id and organizer_id.
-
-            Alert.alert(
-                "Select Event",
-                "Event selection will be available in a future update."
-            );
         }
         else
         {
             Alert.alert(
                 "Error",
-                "Unable to identify the event or current user."
+                "Only the event organizer can add invitations."
             );
         }
     };
 
     /**
-     * handleCancel
+     * handleCancel()
      *
      * Closes InvitationForm and returns to
      * the invitation list.
@@ -355,7 +331,7 @@ const InvitationsScreen = ({
     };
 
     /**
-     * handleSubmit
+     * handleSubmit()
      *
      * Creates a new invitation using validated
      * values supplied by InvitationForm.
@@ -364,9 +340,7 @@ const InvitationsScreen = ({
      * using the supplied email address.
      *
      * New invitations are initialized with a
-     * Pending RSVP status.
-     *
-     * Supports local test data and Firebase.
+     * Pending RSVP status by InvitationAPI.
      *
      * @param values Validated invitation form values.
      * @returns Promise<void>
@@ -377,7 +351,12 @@ const InvitationsScreen = ({
     {
         try
         {
-            if (hasEvent && event_id && organizerId && user_id)
+            if (
+                canAddInvitation &&
+                event_id &&
+                organizerId &&
+                user_id
+            )
             {
                 const inviteeEmail =
                     values.invitee_email.trim();
@@ -397,31 +376,11 @@ const InvitationsScreen = ({
                     )
                 };
 
-                if (useTestData)
-                {
-                    const newInvitation: InvitationRecord =
-                    {
-                        id: String(DateUtils.currentTimestamp()),
-                        ...invitationValues,
-                        rsvp_status: 1
-                    };
+                await InvitationAPI.createInvitation(
+                    invitationValues
+                );
 
-                    setInvitations((previousInvitations) =>
-                    {
-                        return [
-                            ...previousInvitations,
-                            newInvitation
-                        ];
-                    });
-                }
-                else
-                {
-                    await InvitationAPI.createInvitation(
-                        invitationValues
-                    );
-
-                    await loadInvitations();
-                }
+                await loadInvitations();
 
                 // TODO: Send invitation notification
                 // to the registered invitee.
@@ -434,7 +393,7 @@ const InvitationsScreen = ({
             else
             {
                 throw new Error(
-                    "An event and current user must be identified."
+                    "Only the event organizer can create invitations."
                 );
             }
         }
@@ -453,17 +412,18 @@ const InvitationsScreen = ({
     };
 
     /**
-     * handleRSVP
+     * handleRSVP()
      *
      * Updates the RSVP status of an invitation
      * addressed to the current user.
+     *
+     * RSVP privileges are independent of the
+     * current application state.
      *
      * RSVP Status:
      * - 1: Pending
      * - 2: Going
      * - 3: Declined
-     *
-     * Supports local test data and Firebase.
      *
      * @param invitationId Invitation record identifier.
      * @param rsvpStatus Requested RSVP status.
@@ -487,40 +447,16 @@ const InvitationsScreen = ({
             {
                 if (rsvpStatus === 2 || rsvpStatus === 3)
                 {
-                    if (useTestData)
-                    {
-                        setInvitations((previousInvitations) =>
+                    await InvitationAPI.updateInvitation(
+                        invitation.organizer_id,
+                        invitation.event_id,
+                        invitation.id,
                         {
-                            return previousInvitations.map((record) =>
-                            {
-                                let updatedRecord = record;
+                            rsvp_status: rsvpStatus
+                        }
+                    );
 
-                                if (record.id === invitationId)
-                                {
-                                    updatedRecord =
-                                    {
-                                        ...record,
-                                        rsvp_status: rsvpStatus
-                                    };
-                                }
-
-                                return updatedRecord;
-                            });
-                        });
-                    }
-                    else
-                    {
-                        await InvitationAPI.updateInvitation(
-                            invitation.organizer_id,
-                            invitation.event_id,
-                            invitation.id,
-                            {
-                                rsvp_status: rsvpStatus
-                            }
-                        );
-
-                        await loadInvitations();
-                    }
+                    await loadInvitations();
                 }
             }
             else
@@ -545,35 +481,48 @@ const InvitationsScreen = ({
         }
     };
 
-    /**
-     * Generates invitation cards according to the
-     * current user and optional event identifier.
+    /*
+     * Generates invitation cards according to
+     * the current application state.
      *
-     * Event lookup, filtering, sorting, and card
-     * generation are handled by InvitationList.
+     * Event lookup, user lookup, filtering, sorting,
+     * and card generation are handled by InvitationList.
      */
     const cards = InvitationList(
     {
         user_id: user_id ?? "",
         event_id: event_id,
+        appState: appState,
         invitations: invitations,
         events: events,
+        users: users,
         onRSVP: handleRSVP
     });
 
     /*
      * Initializes screen titles and empty-list
-     * messages according to the navigation context.
+     * messages according to the application state.
      */
     let screenTitle = "My Invitations";
 
     let emptyMessage =
         "Loser! You have no invitations, you get NOTHING! GOOD DAY!.";
 
-    if (hasEvent)
+    switch (appState)
     {
-        screenTitle = `R.S.V.P. for ${event_name}`;
+        case AppState.Event:
 
+            screenTitle = `R.S.V.P. for ${event_name}`;
+            emptyMessage = "No invitations for this event.";
+
+            break;
+
+        case AppState.Organizer:
+
+            screenTitle = `Invitations for ${event_name}`;
+            emptyMessage = "No invitations have been created.";
+
+            break;
     }
 
     // TODO: Prevent duplicate invitations for
@@ -583,9 +532,6 @@ const InvitationsScreen = ({
     // outgoing invitations, including editing
     // and deleting existing invitation records.
 
-    // TODO: Implement permissions for sending
-    // and managing invitations.
-
     return (
         <View style={appStyles.container}>
 
@@ -593,7 +539,7 @@ const InvitationsScreen = ({
                 {screenTitle}
             </Text>
 
-            {showForm && (
+            {showForm && canAddInvitation && (
                 <View>
 
                     <InvitationForm
@@ -615,7 +561,7 @@ const InvitationsScreen = ({
                 </View>
             )}
 
-            {!showForm && (
+            {(!showForm || !canAddInvitation) && (
                 <>
                     {cards.length > 0 && (
                         <CardDeck
@@ -630,14 +576,16 @@ const InvitationsScreen = ({
                         </Text>
                     )}
 
-                    <Pressable
-                        style={appStyles.addButton}
-                        onPress={handleAddInvitation}
-                    >
-                        <Text style={appStyles.addButtonText}>
-                            + Add Invitation
-                        </Text>
-                    </Pressable>
+                    {canAddInvitation && (
+                        <Pressable
+                            style={appStyles.addButton}
+                            onPress={handleAddInvitation}
+                        >
+                            <Text style={appStyles.addButtonText}>
+                                + Add Invitation
+                            </Text>
+                        </Pressable>
+                    )}
                 </>
             )}
 

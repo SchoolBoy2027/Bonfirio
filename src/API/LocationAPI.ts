@@ -29,7 +29,7 @@
 
 import DBWrapper from "../components/lib/DBWrapFirebase";
 
-type LocationRecord =
+export type LocationRecord =
 {
     event_id: string;
     organizer_id: string;
@@ -44,7 +44,7 @@ type LocationRecord =
     created_at: string;
 };
 
-type LocationWithOrganizer = LocationRecord &
+export type LocationWithOrganizer = LocationRecord &
 {
     organizer:
     {
@@ -53,7 +53,7 @@ type LocationWithOrganizer = LocationRecord &
     } | null;
 };
 
-type LocationValues =
+export type LocationValues =
 {
     location_name: string | null;
     address: string | null;
